@@ -8,10 +8,10 @@ RUN npm run build
 FROM node:24-bookworm-slim
 ENV NODE_ENV=production PORT=3000
 WORKDIR /app
-COPY package*.json ./
+COPY --chown=node:node package*.json ./
 RUN npm ci --omit=dev
-COPY server ./server
-COPY --from=build /app/dist ./dist
+COPY --chown=node:node server ./server
+COPY --chown=node:node --from=build /app/dist ./dist
 USER node
 EXPOSE 3000
 CMD ["npm", "start"]
