@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useReducedMotion } from 'motion/react';
 import { ArrowDown, ArrowUp, AudioLines, GripVertical, Heart, ListMusic, Maximize2, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Cover, Empty, IconButton, Modal, SourceList } from './components';
@@ -96,10 +97,11 @@ function Visualizer() {
   const playing = usePlayer((state) => state.status === 'playing');
   const { visualizer } = usePreferences();
   const canvas = useRef<HTMLCanvasElement>(null);
+  const reducedMotion = useReducedMotion();
   useEffect(() => {
     const surface = canvas.current;
     const context = surface?.getContext('2d');
-    if (!surface || !context || !analyser || !playing || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!surface || !context || !analyser || !playing || reducedMotion) return;
     const data = new Uint8Array(analyser.frequencyBinCount);
     const waveform = new Uint8Array(analyser.fftSize);
     let frame = 0;
@@ -153,7 +155,7 @@ function Visualizer() {
     };
     frame = requestAnimationFrame(draw);
     return () => { cancelAnimationFrame(frame); context.clearRect(0, 0, width, height); };
-  }, [analyser, playing, visualizer]);
+  }, [analyser, playing, visualizer, reducedMotion]);
   return <div className="visualizer">
     <label>{t('visualizer')} <select value={visualizer} onChange={(event) => usePreferences.setState({ visualizer: event.target.value as typeof visualizer })}>
       {(['bars', 'wave', 'circle', 'pulse'] as const).map((mode) => <option key={mode} value={mode}>{t(mode)}</option>)}</select></label>

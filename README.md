@@ -33,9 +33,9 @@ Open `http://localhost:3000`. For a production run, use `npm run build` followed
 | Provider | Integration | Full audio |
 | --- | --- | --- |
 | Audius | Public search, artist and release views, trending and latest | Verified MP3 playback and byte ranges |
-| ccMixter | Search through the fixed gateway | Licensed public files |
-| Internet Archive | Licensed music collections and file metadata | Licensed public files |
-| Wikimedia Commons | Audio file search with license metadata | Licensed public files |
+| ccMixter | Search through the fixed gateway | Licensed audio URLs, playback unverified |
+| Internet Archive | Licensed music collections and file metadata | Verified MP3 bytes |
+| Wikimedia Commons | Audio file search with license metadata | Verified Ogg bytes |
 | Openverse | Search adapter, upstream returned HTTP 403 during verification | Depends on the original host |
 | Funkwhale | Public instance API, configurable origins | Conditional on public access and explicit license |
 | PeerTube | Opt-in adapter for public, licensed audio-only resources | Needs a verified instance |

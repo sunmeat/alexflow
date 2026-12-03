@@ -48,7 +48,7 @@ export default defineConfig({
           { src: 'icon-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'], navigateFallbackDenylist: [/^\/api\//], cleanupOutdatedCaches: true, globIgnores: ['**/og.png', '**/hls*.js'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'], navigateFallbackDenylist: [/^\/api\//], cleanupOutdatedCaches: true, clientsClaim: true, globIgnores: ['**/og.png', '**/hls*.js'] },
     }),
   ],
 });

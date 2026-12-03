@@ -345,3 +345,9 @@ main{max-width:1710px;margin:0 auto;padding:25px clamp(19px,3.05vw,48px) 46px;ou
 .field textarea{color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;resize:vertical}
 @media(max-width:760px){.track-row{grid-template-columns:29px 34px minmax(0,1fr) 28px auto}.row-actions .icon-button{min-width:24px;width:24px}.row-actions svg{width:14px;height:14px}}
 .update-notice{display:flex;align-items:center;gap:7px;flex-wrap:wrap;max-width:calc(100vw - 32px)}
+.compact-shelf{container-type:inline-size;--shelf-card:calc((100cqw - 75px) / 6)}
+.compact-shelf .track-cards{display:grid;grid-auto-flow:column;grid-auto-columns:var(--shelf-card);grid-template-columns:none;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;scrollbar-width:thin;padding:3px 3px 8px;margin:-3px -3px -8px}
+.compact-shelf .track-card{scroll-snap-align:start}
+.compact-shelf .empty{min-height:calc(var(--shelf-card) + 42px)}
+@container (max-width:790px){.compact-shelf .track-cards{--shelf-card:calc((100cqw - 45px) / 4)}.compact-shelf .empty{--shelf-card:calc((100cqw - 45px) / 4)}}
+@container (max-width:520px){.compact-shelf .track-cards{--shelf-card:calc((100cqw - 25px) / 2.35)}.compact-shelf .empty{--shelf-card:calc((100cqw - 25px) / 2.35)}}

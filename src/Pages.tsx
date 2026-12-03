@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, AudioLines, ChevronDown, Disc3, Flame, Heart, History, ListMusic, Music2, Play, Radio, Shuffle, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -49,7 +49,7 @@ function CatalogShelf({ mode, compact, details }: { mode: 'trending' | 'latest';
   const query = useDiscovery(mode);
   const disabled = usePreferences((state) => state.disabled.includes('audius'));
   const tracks = query.data ?? [];
-  return <section className="music-section"><div className="section-heading"><h2>{t(mode)}</h2>
+  return <section className={compact ? "music-section compact-shelf" : "music-section"}><div className="section-heading"><h2>{t(mode)}</h2>
     {compact && tracks.length > 0 && <Link className="see-all" to={'/explore?section=' + mode}>{t('showAll')} <ArrowUpRight size={15} /></Link>}</div>
     {query.isPending && !disabled ? <Skeleton /> : tracks.length > 0 ? <TrackCards tracks={compact ? tracks.slice(0, 6) : tracks} onDetails={details} eager={mode === 'trending'} /> :
       <Empty title={t(disabled ? 'disabled' : query.isError ? 'searchFailed' : 'noResults')}>
@@ -108,6 +108,7 @@ export function SearchPage({ details }: { details: Details }) {
   const [tab, setTab] = useState<'all' | 'tracks' | 'artists' | 'albums' | 'playlists'>('all');
   const [provider, setProvider] = useState<ProviderId | ''>('');
   const [onlyFull, setOnlyFull] = useState(false);
+  const loadMoreButton = useRef<HTMLButtonElement>(null);
   const [filters, setFilters] = useState({ genre: '', year: '', license: '', min: '', max: '' });
   const disabled = usePreferences((state) => state.disabled);
   const searches = usePreferences((state) => state.searches);
@@ -124,9 +125,27 @@ export function SearchPage({ details }: { details: Details }) {
     (!filters.license || track.sources.some((source) => normal(source.license?.label).includes(normal(filters.license)))) &&
     (!filters.min || (track.duration !== undefined && track.duration >= Number(filters.min) * 60)) &&
     (!filters.max || (track.duration !== undefined && track.duration <= Number(filters.max) * 60)));
+  const paginatable = federated.more.filter((id) => (depths[id] ?? 1) < 20);
+  const pageKey = paginatable.join('|');
   const more = () => setPagination({
-    term, depths: { ...depths, ...Object.fromEntries(federated.more.map((id) => [id, (depths[id] ?? 1) + 1])) },
+    term, depths: { ...depths, ...Object.fromEntries(paginatable.map((id) => [id, (depths[id] ?? 1) + 1])) },
   });
+  useEffect(() => {
+    const button = loadMoreButton.current;
+    if (!button || !pageKey || tracks.length < 18 || federated.pending) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      setPagination({
+        term, depths: { ...depths, ...Object.fromEntries(pageKey.split('|').map((provider) => {
+          const id = provider as ProviderId;
+          return [id, (depths[id] ?? 1) + 1];
+        })) },
+      });
+    });
+    observer.observe(button);
+    return () => observer.disconnect();
+  }, [term, depths, pageKey, tracks.length, federated.pending]);
   const external = providers.find((item) => item.id === 'youtube')?.externalUrl?.(term);
   return <><div className="page-heading"><h1>{t('search')}</h1>{term && <p>{term}</p>}</div>
     {!term ? <><Empty title={t('emptySearch')} description={t('searchHint')} />
@@ -145,7 +164,7 @@ export function SearchPage({ details }: { details: Details }) {
           </details>
           <section className="music-section"><div className="section-heading"><h2>{t('results', { count: tracks.length })}</h2><span role="status">{federated.pending ? t('loading') : ''}</span></div>
             {tracks.length ? <TrackRows tracks={tracks} onDetails={details} /> : federated.pending ? <Skeleton /> : <Empty title={t('noResults')} />}
-            {federated.more.length > 0 && <button className="pill more-results" onClick={more}>{t('loadMore')}</button>}
+            {paginatable.length > 0 && <button ref={loadMoreButton} className="pill more-results" onClick={more}>{t('loadMore')}</button>}
           </section>
           <details className="catalog-status"><summary>{t('status')}</summary><ul>{providers.flatMap((item) => {
             const state = disabled.includes(item.id) ? 'disabled' : item.capabilities.external ? 'external' : federated.status(item.id);
