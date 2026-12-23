@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const providerIds = ['audius', 'ccmixter', 'archive', 'openverse', 'commons', 'funkwhale', 'peertube', 'youtube'] as const;
+export const providerIds = ['audius', 'ccmixter', 'archive', 'openverse', 'commons', 'funkwhale', 'peertube', 'suno', 'fma', 'musopen', 'classical', 'youtube'] as const;
 export type ProviderId = typeof providerIds[number];
 export const safeUrl = z.string().refine((value) => {
   try {

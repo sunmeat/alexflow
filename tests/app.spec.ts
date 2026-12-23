@@ -18,6 +18,7 @@ function pcm() {
 }
 
 test.beforeEach(async ({ page }) => {
+  await page.route('**/api/suno-catalog?*', route => route.fulfill({json:{tracks:[],more:false,total:0}}));
   await page.route('https://api.audius.co/v1/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/stream')) {
@@ -119,4 +120,17 @@ test('entertainment routes expose both quizzes and the radio without automatic p
   await expect(page.frameLocator('iframe').getByRole('heading',{name:'Radio test'})).toBeVisible();
   await page.locator('.sidebar').getByRole('link',{name:'Головна'}).click();
   await expect(page.locator('iframe')).toHaveCount(0);
+});
+
+test('open catalog shelf and source-filtered music search', async ({ page }) => {
+  await page.route('**/api/suno-catalog?*', route => route.fulfill({json:{tracks:[{id:'12345678-abcd-abcd-abcd-123456789abc',title:'Suno Jazz Fixture',duration:240,genre:'jazz'}],more:false,total:1}}));
+  await page.goto('/');
+  const shelf = page.locator('.open-catalog-shelf');
+  await expect(shelf.getByText('Suno Jazz Fixture')).toBeVisible();
+  await shelf.getByRole('link').click();
+  await expect(page).toHaveURL(/source=suno/);
+  await expect(page.locator('main').getByText('Suno Jazz Fixture').first()).toBeVisible();
+  await page.goto('/explore');
+  await page.locator('.open-catalog-shelf').getByRole('button',{name:'Classical Essentials'}).click();
+  await expect(page.locator('.open-catalog-shelf').getByText(/Гольдберг-вариации/).first()).toBeVisible();
 });

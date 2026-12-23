@@ -3,6 +3,7 @@ import { extraTranslations } from './locales';
 import { initReactI18next } from 'react-i18next';
 
 const uk = {
+  openCatalogs: "Музика з відкритих каталогів", sunoNote: "Авторська музика Suno AI з архіву Hugging Face (CC BY 4.0).", fmaNote: "Незалежна музика з архіву FMA з відкритими ліцензіями.", musopenNote: "Класична музика Musopen з відкритими ліцензіями через Internet Archive.", classicalNote: "Вибрані класичні записи з Wikimedia Commons.",
   update: 'Оновити', updateReady: 'Доступна нова версія AlexFlow.',
   rate: 'Швидкість відтворення', treble: 'Високі частоти', pop: 'Поп', description: 'Опис', artworkUrl: 'URL обкладинки', duplicate: 'Дублювати', save: 'Зберегти', sort: 'Сортувати', editPlaylist: 'Редагувати плейлист',
   home: 'Головна', explore: 'Огляд', search: 'Пошук', mix: 'AlexFlow Mix', library: 'Моя музика', favorites: 'Улюблене',
@@ -56,6 +57,7 @@ const uk = {
 };
 
 const en = {
+  openCatalogs: "Music from open catalogs", sunoNote: "Curated Suno AI music from Hugging Face (CC BY 4.0).", fmaNote: "Independent music from the FMA archive with explicit open licenses.", musopenNote: "Openly licensed Musopen classical recordings via Internet Archive.", classicalNote: "Selected classical recordings from Wikimedia Commons.",
   update: 'Update', updateReady: 'A new AlexFlow version is available.',
   rate: 'Playback speed', treble: 'Treble boost', pop: 'Pop', description: 'Description', artworkUrl: 'Artwork URL', duplicate: 'Duplicate', save: 'Save', sort: 'Sort', editPlaylist: 'Edit playlist',
   home: 'Home', explore: 'Explore', search: 'Search', mix: 'AlexFlow Mix', library: 'My music', favorites: 'Favorites',
@@ -108,5 +110,36 @@ const en = {
   enabled: 'Enabled', status: 'Catalog status', retries: 'Try again', resume: 'Resume',
 } satisfies Record<keyof typeof uk, string>;
 
-void i18n.use(initReactI18next).init({ resources: { uk: { translation: uk }, en: { translation: en }, ...Object.fromEntries(Object.entries(extraTranslations).map(([language, translation]) => [language, { translation }])) }, lng: 'uk', fallbackLng: 'uk', interpolation: { escapeValue: false } });
+const catalogTranslations: Record<string, Record<string, string>> = {
+  "ru": {
+    "openCatalogs": "Музыка из открытых каталогов",
+    "sunoNote": "Авторская музыка Suno AI из архива Hugging Face (CC BY 4.0).",
+    "fmaNote": "Независимая музыка из архива FMA с открытыми лицензиями.",
+    "musopenNote": "Классическая музыка Musopen с открытыми лицензиями через Internet Archive.",
+    "classicalNote": "Избранные классические записи Wikimedia Commons."
+  },
+  "fr": {
+    "openCatalogs": "Musique des catalogues ouverts",
+    "sunoNote": "Musique Suno IA de Hugging Face (CC BY 4.0).",
+    "fmaNote": "Musique indépendante des archives FMA sous licence ouverte.",
+    "musopenNote": "Enregistrements classiques Musopen via Internet Archive.",
+    "classicalNote": "Sélection classique de Wikimedia Commons."
+  },
+  "de": {
+    "openCatalogs": "Musik aus offenen Katalogen",
+    "sunoNote": "Kuratierte Suno-KI-Musik von Hugging Face (CC BY 4.0).",
+    "fmaNote": "Unabhängige Musik aus dem FMA-Archiv mit offenen Lizenzen.",
+    "musopenNote": "Klassik von Musopen über Internet Archive.",
+    "classicalNote": "Klassische Aufnahmen von Wikimedia Commons."
+  },
+  "es": {
+    "openCatalogs": "Música de catálogos abiertos",
+    "sunoNote": "Música de Suno IA de Hugging Face (CC BY 4.0).",
+    "fmaNote": "Música independiente del archivo FMA con licencias abiertas.",
+    "musopenNote": "Grabaciones clásicas de Musopen mediante Internet Archive.",
+    "classicalNote": "Selección clásica de Wikimedia Commons."
+  }
+};
+
+void i18n.use(initReactI18next).init({ resources: { uk: { translation: uk }, en: { translation: en }, ...Object.fromEntries(Object.entries(extraTranslations).map(([language, translation]) => [language, { translation: { ...translation, ...catalogTranslations[language] } }])) }, lng: 'uk', fallbackLng: 'uk', interpolation: { escapeValue: false } });
 export default i18n;

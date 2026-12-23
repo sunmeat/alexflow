@@ -109,14 +109,14 @@ async function searchCc({ text, page }: SearchQuery, signal?: AbortSignal) {
   return { tracks, more: items.length === TRACK_LIMIT && page < 20 };
 }
 
-export async function archiveAlbum(id: string, signal?: AbortSignal): Promise<Album> {
+export async function archiveAlbum(id: string, signal?: AbortSignal, provider: 'archive' | 'fma' | 'musopen' = 'archive'): Promise<Album> {
   const info = row(await json(archiveBase + 'metadata/' + segment(id), signal));
   const meta = row(info.metadata);
   const page = archiveBase + 'details/' + segment(id);
   const title = str(meta.title) ?? id;
   const artist = str(meta.artist) ?? str(meta.creator);
   const artwork = archiveBase + 'services/img/' + segment(id);
-  const license = ccLicense(meta.licenseurl, undefined, artist);
+  const license = ccLicense(Array.isArray(meta.licenseurl) ? meta.licenseurl[0] : meta.licenseurl, undefined, artist);
   const tracks: Track[] = [];
   if (!license || meta.mediatype !== 'audio' || (meta['access-restricted-item'] === 'true' || meta['access-restricted-item'] === true)) return { id, title, artist, artwork, page, tracks };
   const files = list(info.files);
@@ -134,24 +134,26 @@ export async function archiveAlbum(id: string, signal?: AbortSignal): Promise<Al
     if (!name) continue;
     const sourceId = id + '/' + name;
     tracks.push(...track(title, {
-      provider: 'archive', id: sourceId, page, license, webAudio: true,
+      provider, id: sourceId, page, license, webAudio: true,
       stream: archiveBase + 'download/' + segment(id) + '/' + name.split('/').map(segment).join('/'),
     }, { artist: str(file.artist) ?? str(file.creator) ?? artist, album: str(file.album) ?? str(meta.album), albumId: id, duration: number(Number(file.length)), artwork, year: year(meta.date) }));
   }
   return { id, title, artist, artwork, page, tracks, description: strip(meta.description) };
 }
 
-async function searchArchive({ text, page }: SearchQuery, signal?: AbortSignal) {
+async function searchArchive({ text, page }: SearchQuery, signal?: AbortSignal, provider: 'archive' | 'fma' | 'musopen' = 'archive') {
   const safe = text.replace(/[^\p{L}\p{N}\p{M}\s]/gu, ' ').trim().replace(/\s+/g, ' ');
   if (!safe) return { tracks: [], more: false };
+  const scope = provider === 'fma' ? 'collection:freemusicarchive' : provider === 'musopen' ? '(collection:musopen OR creator:musopen OR identifier:Musopen*)' : '(collection:netlabels OR collection:78rpm)';
+  const browse = (provider === 'fma' && normal(safe) === 'free music archive') || (provider === 'musopen' && normal(safe) === 'musopen');
   const data = row(row(await json(endpoint(archiveBase + 'advancedsearch.php', {
-    q: 'mediatype:audio AND (collection:netlabels OR collection:78rpm) AND licenseurl:* AND "' + safe + '"',
+    q: 'mediatype:audio AND ' + scope + ' AND licenseurl:*' + (browse ? '' : ' AND "' + safe + '"'),
     'fl[]': 'identifier', rows: 6, page, output: 'json',
   }), signal)).response);
   const docs = list(data.docs);
   const results = await Promise.allSettled(docs.flatMap((item) => {
     const id = str(item.identifier);
-    return id ? [archiveAlbum(id, signal)] : [];
+    return id ? [archiveAlbum(id, signal, provider)] : [];
   }));
   const tracks = results.flatMap((item) => item.status === 'fulfilled' ? (item.value.tracks ?? []).slice(0, 18) : []);
   return { tracks, more: docs.length === 6 && (number(data.numFound) ?? 0) > page * 6 };
@@ -250,6 +252,43 @@ async function searchPeer({ text, page }: SearchQuery, signal?: AbortSignal) {
   return { tracks, more: Number(total) > page * 6 };
 }
 
+const sunoRoot = 'https://huggingface.co/datasets/Kukedlc/suno-ai-music-dataset';
+async function searchSuno({ text, page }: SearchQuery, signal?: AbortSignal) {
+  const data = row(await json(endpoint(gateway + '/api/suno-catalog', { q: text, page }), signal));
+  const tracks = list(data.tracks).flatMap((item) => {
+    const id = str(item.id), title = str(item.title);
+    if (!id || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) || !title) return [];
+    const artist = 'Kukito (Kukedlc) · Suno AI';
+    return track(title, { provider: 'suno', id, page: sunoRoot, stream: sunoRoot + '/resolve/main/audio/' + id + '.mp3',
+      license: { label: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/', attribution: artist }, mime: 'audio/mpeg', origin: 'Hugging Face · AI-generated' },
+      { artist, duration: number(item.duration), genre: str(item.genre), year: year(item.createdAt), artwork: url(item.artwork) });
+  });
+  return { tracks, more: data.more === true };
+}
+
+const classicAliases: Record<string, string> = {
+  'бах':'bach','бетховен':'beethoven','моцарт':'mozart','шопен':'chopin','чайковский':'tchaikovsky',
+  'вивальди':'vivaldi','шуберт':'schubert','дебюсси':'debussy','лист':'liszt','рахманинов':'rachmaninoff',
+  'гендель':'handel','брамс':'brahms','шуман':'schumann','мендельсон':'mendelssohn','григ':'grieg',
+};
+async function searchClassical({ text, page }: SearchQuery, signal?: AbortSignal) {
+  const data = list(await json(import.meta.env.BASE_URL + 'quiz-game/classical.json', signal));
+  const query = normal(text);
+  const browse = ['classical','classical essentials','классика','класика','classique','klassik','clasica'].includes(query);
+  const found = data.flatMap((item) => {
+    const id = str(item.id), title = str(item.title), composer = str(item.composer), artist = str(item.artist);
+    const stream = url(item.audio), sourcePage = url(item.sourceUrl), label = str(item.license);
+    if (!id || !title || !composer || !stream || !sourcePage || !label || !['CC0 1.0','Public Domain Mark 1.0','Общественное достояние'].includes(label)) return [];
+    const words = normal(composer).split(' ');
+    const haystack = normal([title, composer, artist, ...words.map((word) => classicAliases[word] ?? '')].join(' '));
+    if (!browse && !query.split(' ').every((part) => haystack.includes(part))) return [];
+    return track(title, { provider: 'classical', id, page: sourcePage, stream,
+      license: { label, url: label === 'CC0 1.0' ? 'https://creativecommons.org/publicdomain/zero/1.0/' : 'https://creativecommons.org/publicdomain/mark/1.0/', attribution: artist ?? composer }, origin: 'Wikimedia Commons · classical selection' },
+      { artist: artist ? composer + ' · ' + artist : composer, genre: 'classical' });
+  });
+  return { tracks: found.slice((page - 1) * TRACK_LIMIT, page * TRACK_LIMIT), more: found.length > page * TRACK_LIMIT };
+}
+
 export const providers: MusicProvider[] = [
   { id: 'audius', name: 'Audius', capabilities: { audio: 'full', search: true, trending: true, latest: true, artists: true, albums: true, playlists: true }, note: 'audiusNote',
     async search({ text, page }, signal) {
@@ -262,6 +301,10 @@ export const providers: MusicProvider[] = [
   { id: 'commons', name: 'Wikimedia Commons', capabilities: { audio: 'full', search: true }, search: searchCommons, note: 'commonsNote' },
   { id: 'funkwhale', name: 'Funkwhale', capabilities: { audio: 'conditional', search: true }, search: searchFunkwhale, note: 'funkNote' },
   { id: 'peertube', name: 'PeerTube', capabilities: { audio: peerOrigin ? 'conditional' : 'none', search: Boolean(peerOrigin) }, search: searchPeer, note: 'peerNote' },
+  { id: 'suno', name: 'Suno AI Archive', capabilities: { audio: 'full', search: true }, search: searchSuno, note: 'sunoNote' },
+  { id: 'fma', name: 'Free Music Archive', capabilities: { audio: 'full', search: true }, search: (query, signal) => searchArchive(query, signal, 'fma'), note: 'fmaNote' },
+  { id: 'musopen', name: 'Musopen', capabilities: { audio: 'full', search: true }, search: (query, signal) => searchArchive(query, signal, 'musopen'), note: 'musopenNote' },
+  { id: 'classical', name: 'Classical Essentials', capabilities: { audio: 'full', search: true }, search: searchClassical, note: 'classicalNote' },
   { id: 'youtube', name: 'YouTube Music', capabilities: { audio: 'none', search: false, external: true }, externalUrl: (query) => endpoint('https://music.youtube.com/search', { q: query }), note: 'youtubeNote' },
 ];
 

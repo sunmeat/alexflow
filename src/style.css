@@ -383,3 +383,5 @@ main{max-width:1710px;margin:0 auto;padding:25px clamp(19px,3.05vw,48px) 46px;ou
 .mobile-nav .nav-link{width:auto;flex:1 0 64px;min-width:64px}
 
 @media(max-width:760px){.entertainment-shell .mobile-nav{grid-row:3}}
+
+.open-catalog-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.open-catalog-tabs .pill{display:inline-flex;align-items:center;gap:7px}.open-catalog-tabs .pill[aria-pressed=true]{background:var(--accent-bg);color:var(--accent);border-color:var(--accent)}.open-catalog-shelf>p{font-size:.87rem;margin:0 0 14px}
