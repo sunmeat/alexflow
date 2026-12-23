@@ -30,8 +30,8 @@ describe('catalog domain', () => {
     expect(trackSchema.safeParse(a).success).toBe(true);
     expect(formatTime(Number.NaN)).toBe('0:00');
   });
-  it('registers twelve unique sources and URL-encodes external search', () => {
-    expect(new Set(providers.map((entry) => entry.id)).size).toBe(12);
+  it('registers seventeen unique sources and URL-encodes external search', () => {
+    expect(new Set(providers.map((entry) => entry.id)).size).toBe(17);
     const external = providers.find((entry) => entry.id === 'youtube');
     expect(external?.search).toBeUndefined();
     expect(new URL(external!.externalUrl!('джаз & rock')).searchParams.get('q')).toBe('джаз & rock');

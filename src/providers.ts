@@ -109,7 +109,7 @@ async function searchCc({ text, page }: SearchQuery, signal?: AbortSignal) {
   return { tracks, more: items.length === TRACK_LIMIT && page < 20 };
 }
 
-export async function archiveAlbum(id: string, signal?: AbortSignal, provider: 'archive' | 'fma' | 'musopen' = 'archive'): Promise<Album> {
+export async function archiveAlbum(id: string, signal?: AbortSignal, provider: 'archive' | 'fma' | 'musopen' | 'livemusic' | 'communitymusic' = 'archive'): Promise<Album> {
   const info = row(await json(archiveBase + 'metadata/' + segment(id), signal));
   const meta = row(info.metadata);
   const page = archiveBase + 'details/' + segment(id);
@@ -141,11 +141,11 @@ export async function archiveAlbum(id: string, signal?: AbortSignal, provider: '
   return { id, title, artist, artwork, page, tracks, description: strip(meta.description) };
 }
 
-async function searchArchive({ text, page }: SearchQuery, signal?: AbortSignal, provider: 'archive' | 'fma' | 'musopen' = 'archive') {
+async function searchArchive({ text, page }: SearchQuery, signal?: AbortSignal, provider: 'archive' | 'fma' | 'musopen' | 'livemusic' | 'communitymusic' = 'archive') {
   const safe = text.replace(/[^\p{L}\p{N}\p{M}\s]/gu, ' ').trim().replace(/\s+/g, ' ');
   if (!safe) return { tracks: [], more: false };
-  const scope = provider === 'fma' ? 'collection:freemusicarchive' : provider === 'musopen' ? '(collection:musopen OR creator:musopen OR identifier:Musopen*)' : '(collection:netlabels OR collection:78rpm)';
-  const browse = (provider === 'fma' && normal(safe) === 'free music archive') || (provider === 'musopen' && normal(safe) === 'musopen');
+  const scope = provider === 'fma' ? 'collection:freemusicarchive' : provider === 'musopen' ? '(collection:musopen OR creator:musopen OR identifier:Musopen*)' : provider === 'livemusic' ? 'collection:etree' : provider === 'communitymusic' ? 'collection:opensource_audio AND (subject:music OR subject:jazz OR subject:rock OR subject:electronic OR subject:classical OR subject:folk)' : '(collection:netlabels OR collection:78rpm)';
+  const browse = (provider === 'fma' && normal(safe) === 'free music archive') || (provider === 'musopen' && normal(safe) === 'musopen') || (provider === 'livemusic' && normal(safe) === 'live music archive') || (provider === 'communitymusic' && normal(safe) === 'community music');
   const data = row(row(await json(endpoint(archiveBase + 'advancedsearch.php', {
     q: 'mediatype:audio AND ' + scope + ' AND licenseurl:*' + (browse ? '' : ' AND "' + safe + '"'),
     'fl[]': 'identifier', rows: 6, page, output: 'json',
@@ -289,6 +289,19 @@ async function searchClassical({ text, page }: SearchQuery, signal?: AbortSignal
   return { tracks: found.slice((page - 1) * TRACK_LIMIT, page * TRACK_LIMIT), more: found.length > page * TRACK_LIMIT };
 }
 
+async function searchExtra(provider: 'incompetech' | 'jukebox' | 'hiphoparchive', { text, page }: SearchQuery, signal?: AbortSignal) {
+  const data = row(await json(endpoint(gateway + '/api/open-music', { source: provider, q: text, page }), signal));
+  const tracks = list(data.tracks).flatMap((item) => {
+    const id = str(item.id), title = str(item.title), page = url(item.page), stream = url(item.stream);
+    const artist = str(item.artist), label = str(item.license);
+    const license = label && ccLicense(item.licenseUrl, label, artist);
+    if (!id || !title || !page || !stream || !license) return [];
+    return track(title, { provider, id, page, stream, license, mime: 'audio/mpeg' },
+      { artist, duration: number(item.duration), genre: str(item.genre), artwork: url(item.artwork), year: number(item.year), isrc: str(item.isrc) });
+  });
+  return { tracks, more: data.more === true };
+}
+
 export const providers: MusicProvider[] = [
   { id: 'audius', name: 'Audius', capabilities: { audio: 'full', search: true, trending: true, latest: true, artists: true, albums: true, playlists: true }, note: 'audiusNote',
     async search({ text, page }, signal) {
@@ -305,6 +318,11 @@ export const providers: MusicProvider[] = [
   { id: 'fma', name: 'Free Music Archive', capabilities: { audio: 'full', search: true }, search: (query, signal) => searchArchive(query, signal, 'fma'), note: 'fmaNote' },
   { id: 'musopen', name: 'Musopen', capabilities: { audio: 'full', search: true }, search: (query, signal) => searchArchive(query, signal, 'musopen'), note: 'musopenNote' },
   { id: 'classical', name: 'Classical Essentials', capabilities: { audio: 'full', search: true }, search: searchClassical, note: 'classicalNote' },
+  { id: 'incompetech', name: 'Incompetech', capabilities: { audio: 'full', search: true }, search: (q, signal) => searchExtra('incompetech', q, signal), note: 'incompetechNote' },
+  { id: 'jukebox', name: 'National Jukebox', capabilities: { audio: 'full', search: true }, search: (q, signal) => searchExtra('jukebox', q, signal), note: 'jukeboxNote' },
+  { id: 'hiphoparchive', name: 'FMA Hip-Hop Archive', capabilities: { audio: 'full', search: true }, search: (q, signal) => searchExtra('hiphoparchive', q, signal), note: 'hiphoparchiveNote' },
+  { id: 'livemusic', name: 'Live Music Archive', capabilities: { audio: 'full', search: true }, search: (q, signal) => searchArchive(q, signal, 'livemusic'), note: 'livemusicNote' },
+  { id: 'communitymusic', name: 'Community Music', capabilities: { audio: 'full', search: true }, search: (q, signal) => searchArchive(q, signal, 'communitymusic'), note: 'communitymusicNote' },
   { id: 'youtube', name: 'YouTube Music', capabilities: { audio: 'none', search: false, external: true }, externalUrl: (query) => endpoint('https://music.youtube.com/search', { q: query }), note: 'youtubeNote' },
 ];
 

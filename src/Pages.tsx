@@ -63,6 +63,11 @@ const openCatalogs = [
   { id: 'fma', query: 'free music archive', icon: Music2 },
   { id: 'musopen', query: 'musopen', icon: Disc3 },
   { id: 'classical', query: 'classical', icon: AudioLines },
+  { id: 'incompetech', query: 'incompetech', icon: Music2 },
+  { id: 'jukebox', query: 'national jukebox', icon: Disc3 },
+  { id: 'hiphoparchive', query: 'hip hop', icon: AudioLines },
+  { id: 'livemusic', query: 'live music archive', icon: Radio },
+  { id: 'communitymusic', query: 'community music', icon: Sparkles },
 ] as const;
 
 function OpenCatalogShelf({ details, compact = false }: { details: Details; compact?: boolean }) {
@@ -160,7 +165,7 @@ export function SearchPage({ details }: { details: Details }) {
     (!filters.license || track.sources.some((source) => normal(source.license?.label).includes(normal(filters.license)))) &&
     (!filters.min || (track.duration !== undefined && track.duration >= Number(filters.min) * 60)) &&
     (!filters.max || (track.duration !== undefined && track.duration <= Number(filters.max) * 60)));
-  const paginatable = federated.more.filter((id) => (depths[id] ?? 1) < (id === 'suno' ? 50 : 20));
+  const paginatable = federated.more.filter((id) => (depths[id] ?? 1) < (['suno','incompetech','hiphoparchive','jukebox'].includes(id) ? 50 : 20));
   const pageKey = paginatable.join('|');
   const more = () => setPagination({
     term, depths: { ...depths, ...Object.fromEntries(paginatable.map((id) => [id, (depths[id] ?? 1) + 1])) },

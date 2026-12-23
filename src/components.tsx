@@ -115,7 +115,7 @@ export function TrackDetails({ track, favorites, playlists, close, act }: { trac
   const source = track.sources[0];
   return <Modal title={t('details')} close={close}><div className="detail-head"><Cover src={track.artwork} /><div><h3>{track.title}</h3>
     {track.artistId ? <Link onClick={close} to={'/artist/' + encodeURIComponent(track.artistId)}>{track.artist}</Link> : <p>{track.artist}</p>}
-    {track.albumId && <Link onClick={close} to={(['archive', 'fma', 'musopen'].includes(source.provider) ? '/archive/' : '/album/') + encodeURIComponent(track.albumId)}>{track.album ?? t('albums')}</Link>}
+    {track.albumId && <Link onClick={close} to={(['archive', 'fma', 'musopen', 'livemusic', 'communitymusic'].includes(source.provider) ? '/archive/' : '/album/') + encodeURIComponent(track.albumId)}>{track.album ?? t('albums')}</Link>}
     <small>{[track.genre, track.year, track.duration && formatTime(track.duration)].filter(Boolean).join(' · ')}</small></div></div>
     <div className="actions">
       <button className="pill" onClick={() => act(toggleFavorite(track))}><Heart fill={favorite ? 'currentColor' : 'none'} />{t(favorite ? 'unfavorite' : 'favorite')}</button>

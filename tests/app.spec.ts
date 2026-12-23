@@ -18,6 +18,7 @@ function pcm() {
 }
 
 test.beforeEach(async ({ page }) => {
+  await page.route('**/api/open-music?*', route => route.fulfill({json:{tracks:[],more:false,total:0}}));
   await page.route('**/api/suno-catalog?*', route => route.fulfill({json:{tracks:[],more:false,total:0}}));
   await page.route('https://api.audius.co/v1/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
@@ -133,4 +134,15 @@ test('open catalog shelf and source-filtered music search', async ({ page }) => 
   await page.goto('/explore');
   await page.locator('.open-catalog-shelf').getByRole('button',{name:'Classical Essentials'}).click();
   await expect(page.locator('.open-catalog-shelf').getByText(/Гольдберг-вариации/).first()).toBeVisible();
+});
+
+test('Incompetech catalog is accessible in the open music shelf',async({page})=>{
+  await page.route('**/api/open-music?*',route=>route.fulfill({json:{tracks:[{id:'inc-a',title:'Incompetech Jazz Fixture',artist:'Kevin MacLeod',page:'https://incompetech.com/music/royalty-free/music.html',stream:'https://incompetech.com/music/royalty-free/mp3-royaltyfree/fixture.mp3',license:'CC BY 4.0',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',duration:195}],more:false}}));
+  await page.goto('/');
+  const shelf=page.locator('.open-catalog-shelf');
+  await shelf.getByRole('button',{name:'Incompetech',exact:true}).click();
+  await expect(shelf.getByText('Incompetech Jazz Fixture')).toBeVisible();
+  await shelf.getByRole('link').click();
+  await expect(page).toHaveURL(/source=incompetech/);
+  await expect(page.locator('main').getByText('Incompetech Jazz Fixture').first()).toBeVisible();
 });

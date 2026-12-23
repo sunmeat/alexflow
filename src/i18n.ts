@@ -3,6 +3,7 @@ import { extraTranslations } from './locales';
 import { initReactI18next } from 'react-i18next';
 
 const uk = {
+  incompetechNote: "Музика Кевіна Маклауда, CC BY 4.0.", jukeboxNote: "Історичні музичні записи 1900–1922 років, суспільне надбання США.", hiphoparchiveNote: "Незалежний хіп-хоп, реп та біти з відкритими ліцензіями FMA.", livemusicNote: "Концертні записи з явно вказаними відкритими ліцензіями.", communitymusicNote: "Музика спільноти Internet Archive з відкритими ліцензіями.",
   openCatalogs: "Музика з відкритих каталогів", sunoNote: "Авторська музика Suno AI з архіву Hugging Face (CC BY 4.0).", fmaNote: "Незалежна музика з архіву FMA з відкритими ліцензіями.", musopenNote: "Класична музика Musopen з відкритими ліцензіями через Internet Archive.", classicalNote: "Вибрані класичні записи з Wikimedia Commons.",
   update: 'Оновити', updateReady: 'Доступна нова версія AlexFlow.',
   rate: 'Швидкість відтворення', treble: 'Високі частоти', pop: 'Поп', description: 'Опис', artworkUrl: 'URL обкладинки', duplicate: 'Дублювати', save: 'Зберегти', sort: 'Сортувати', editPlaylist: 'Редагувати плейлист',
@@ -57,6 +58,7 @@ const uk = {
 };
 
 const en = {
+  incompetechNote: "Kevin MacLeod's music, CC BY 4.0.", jukeboxNote: "Historical musical recordings from 1900–1922, US public domain.", hiphoparchiveNote: "Independent hip-hop, rap and beats from openly licensed FMA tracks.", livemusicNote: "Concert recordings with explicit open licenses.", communitymusicNote: "Openly licensed music contributed to Internet Archive.",
   openCatalogs: "Music from open catalogs", sunoNote: "Curated Suno AI music from Hugging Face (CC BY 4.0).", fmaNote: "Independent music from the FMA archive with explicit open licenses.", musopenNote: "Openly licensed Musopen classical recordings via Internet Archive.", classicalNote: "Selected classical recordings from Wikimedia Commons.",
   update: 'Update', updateReady: 'A new AlexFlow version is available.',
   rate: 'Playback speed', treble: 'Treble boost', pop: 'Pop', description: 'Description', artworkUrl: 'Artwork URL', duplicate: 'Duplicate', save: 'Save', sort: 'Sort', editPlaylist: 'Edit playlist',
@@ -112,6 +114,11 @@ const en = {
 
 const catalogTranslations: Record<string, Record<string, string>> = {
   "ru": {
+    "incompetechNote": "Музыка Кевина Маклауда, CC BY 4.0.",
+    "jukeboxNote": "Исторические музыкальные записи 1900–1922 годов, общественное достояние США.",
+    "hiphoparchiveNote": "Независимый хип-хоп, рэп и биты с открытыми лицензиями FMA.",
+    "livemusicNote": "Концертные записи с явно указанными открытыми лицензиями.",
+    "communitymusicNote": "Музыка сообщества Internet Archive с открытыми лицензиями.",
     "openCatalogs": "Музыка из открытых каталогов",
     "sunoNote": "Авторская музыка Suno AI из архива Hugging Face (CC BY 4.0).",
     "fmaNote": "Независимая музыка из архива FMA с открытыми лицензиями.",
@@ -119,6 +126,11 @@ const catalogTranslations: Record<string, Record<string, string>> = {
     "classicalNote": "Избранные классические записи Wikimedia Commons."
   },
   "fr": {
+    "incompetechNote": "Musique de Kevin MacLeod, CC BY 4.0.",
+    "jukeboxNote": "Enregistrements musicaux historiques 1900–1922, domaine public aux États-Unis.",
+    "hiphoparchiveNote": "Hip-hop, rap et beats indépendants sous licences ouvertes.",
+    "livemusicNote": "Concerts sous licences ouvertes explicites.",
+    "communitymusicNote": "Musique sous licence ouverte de la communauté Internet Archive.",
     "openCatalogs": "Musique des catalogues ouverts",
     "sunoNote": "Musique Suno IA de Hugging Face (CC BY 4.0).",
     "fmaNote": "Musique indépendante des archives FMA sous licence ouverte.",
@@ -126,6 +138,11 @@ const catalogTranslations: Record<string, Record<string, string>> = {
     "classicalNote": "Sélection classique de Wikimedia Commons."
   },
   "de": {
+    "incompetechNote": "Musik von Kevin MacLeod, CC BY 4.0.",
+    "jukeboxNote": "Historische Musikaufnahmen 1900–1922, gemeinfrei in den USA.",
+    "hiphoparchiveNote": "Unabhängiger Hip-Hop, Rap und Beats unter offenen Lizenzen.",
+    "livemusicNote": "Konzertaufnahmen mit offenen Lizenzen.",
+    "communitymusicNote": "Offen lizenzierte Musik der Internet-Archive-Community.",
     "openCatalogs": "Musik aus offenen Katalogen",
     "sunoNote": "Kuratierte Suno-KI-Musik von Hugging Face (CC BY 4.0).",
     "fmaNote": "Unabhängige Musik aus dem FMA-Archiv mit offenen Lizenzen.",
@@ -133,6 +150,11 @@ const catalogTranslations: Record<string, Record<string, string>> = {
     "classicalNote": "Klassische Aufnahmen von Wikimedia Commons."
   },
   "es": {
+    "incompetechNote": "Música de Kevin MacLeod, CC BY 4.0.",
+    "jukeboxNote": "Grabaciones musicales históricas de 1900–1922, dominio público en EE. UU.",
+    "hiphoparchiveNote": "Hip hop, rap y ritmos independientes con licencias abiertas.",
+    "livemusicNote": "Grabaciones de conciertos con licencias abiertas.",
+    "communitymusicNote": "Música con licencias abiertas de Internet Archive.",
     "openCatalogs": "Música de catálogos abiertos",
     "sunoNote": "Música de Suno IA de Hugging Face (CC BY 4.0).",
     "fmaNote": "Música independiente del archivo FMA con licencias abiertas.",
