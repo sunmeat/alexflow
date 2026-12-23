@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Gamepad2, Piano, Radio, Sparkles } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 const labels = {
@@ -19,6 +19,16 @@ export function Entertainment({ kind }: { kind: 'quizzes' | 'radio' }) {
   const { i18n } = useTranslation();
   const l = entertainmentText(i18n.language);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const gameFrame = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const listener = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.source !== gameFrame.current?.contentWindow) return;
+      if (event.data?.type === 'alexflow-quiz-mode' && ['ai', 'composer'].includes(event.data.mode)) navigate('/quizzes/' + event.data.mode);
+    };
+    window.addEventListener('message', listener);
+    return () => window.removeEventListener('message', listener);
+  }, [navigate]);
   const [radioOpen, setRadioOpen] = useState(false);
   const mode = pathname === '/quizzes/ai' ? 'ai' : pathname === '/quizzes/composer' ? 'composer' : null;
   const gameUrl = import.meta.env.BASE_URL + 'quiz-game/index.html' + (mode === 'ai' ? '?mode=ai' : '');
@@ -34,7 +44,7 @@ export function Entertainment({ kind }: { kind: 'quizzes' | 'radio' }) {
         <Link to="/quizzes/composer" className={'entertainment-tile composer-tile' + (mode === 'composer' ? ' selected' : '')}><Piano size={30} /><div><small>CLASSICAL · 30 SEC</small><h2>{l.composer}</h2></div><ArrowUpRight size={20} /></Link>
         <Link to="/quizzes/ai" className={'entertainment-tile ai-tile' + (mode === 'ai' ? ' selected' : '')}><Sparkles size={30} /><div><small>AI / HUMAN · 30 SEC</small><h2>{l.ai}</h2></div><ArrowUpRight size={20} /></Link>
       </div>
-      {mode ? <iframe key={mode} className="entertainment-frame" title={mode === 'ai' ? l.ai : l.composer} src={gameUrl} allow="autoplay; fullscreen" allowFullScreen /> : <p className="entertainment-note">{l.choose} · {l.note}</p>}
+      {mode ? <iframe ref={gameFrame} key={mode} className="entertainment-frame" title={mode === 'ai' ? l.ai : l.composer} src={gameUrl} allow="autoplay; fullscreen" allowFullScreen /> : <p className="entertainment-note">{l.choose} · {l.note}</p>}
     </> : <>
       {!radioOpen && <div className="entertainment-radio"><Radio size={54} /><div><small>● LIVE · ALEX FM</small><h2>{l.live}</h2><p>{l.radioText}</p></div><button type="button" className="pill primary" onClick={() => setRadioOpen(true)}>{l.start}</button></div>}
       {radioOpen && <iframe className="entertainment-frame radio-frame" src="https://alexfm.vercel.app/" title="Alex FM" allow="autoplay; fullscreen" allowFullScreen />}

@@ -381,3 +381,5 @@ main{max-width:1710px;margin:0 auto;padding:25px clamp(19px,3.05vw,48px) 46px;ou
 }
 .mobile-nav{overflow-x:auto;scrollbar-width:none}
 .mobile-nav .nav-link{width:auto;flex:1 0 64px;min-width:64px}
+
+@media(max-width:760px){.entertainment-shell .mobile-nav{grid-row:3}}

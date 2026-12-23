@@ -121,4 +121,11 @@ $('volume').oninput=()=>audio.volume=Number($('volume').value);
 $('replay').onclick=()=>{if(!current||!heard||!['listening','paused','choose'].includes(phase))return;audio.currentTime=0;phase='paused';$('play').disabled=false;startAudio(loadEpoch)};
 function theme(){const light=read('music-theme','dark')==='light';document.body.classList.toggle('light',light);$('themeToggle').textContent=light?'Тёмная тема':'Светлая тема'}theme();$('themeToggle').onclick=()=>{write('music-theme',document.body.classList.contains('light')?'dark':'light');theme()};
 function closeResult(){if($('result').open)$('result').close()}function openResult(){if(!$('result').open)$('result').showModal();$('next').focus()}$('result').addEventListener('cancel',e=>e.preventDefault());$('exitGame').onclick=()=>finish();init();
+</script><script>
+if (window.parent !== window) document.addEventListener('click', function(event) {
+  const link = event.target.closest('a');
+  if (!link || !['./index.html', '?mode=ai'].includes(link.getAttribute('href'))) return;
+  event.preventDefault();
+  window.parent.postMessage({type:'alexflow-quiz-mode', mode:link.getAttribute('href') === '?mode=ai' ? 'ai' : 'composer'}, window.location.origin);
+});
 </script></body></html>

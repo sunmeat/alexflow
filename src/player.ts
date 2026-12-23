@@ -281,17 +281,17 @@ export const player = {
     load(track, position, options.source);
   },
   pause() {
-    if (audio) audio.pause();
-    if (usePlayer.getState().status === 'loading') {
+    const state = usePlayer.getState();
+    if (state.status === 'loading') {
       version += 1;
       teardown();
       usePlayer.setState({ status: 'paused' });
-    }
+    } else if (audio) audio.pause();
   },
   toggle() {
     const state = usePlayer.getState();
     if (state.status === 'playing' || state.status === 'loading') { audio?.pause(); return; }
-    if (state.status === 'error' && state.track) { load(state.track, state.position); return; }
+    if ((state.status === 'error' || (state.status === 'paused' && !audio)) && state.track) { load(state.track, state.position); return; }
     if (audio) {
       const element = audio;
       void context?.resume().catch(() => {});
