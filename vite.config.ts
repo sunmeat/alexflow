@@ -9,7 +9,7 @@ import { createGateway } from './server/app.mjs';
 function gatewayMiddleware() {
   const gateway = createGateway();
   return async (request: IncomingMessage, response: ServerResponse, next: () => void) => {
-    if (!/^\/api\/(ccmixter|suno-catalog)\?/.test(request.url ?? '') || request.method !== 'GET') return next();
+    if (!/^\/api\/(ccmixter|suno-catalog|open-music)\?/.test(request.url ?? '') || request.method !== 'GET') return next();
     const result = await gateway.inject({ method: 'GET', url: request.url!, remoteAddress: request.socket.remoteAddress });
     response.writeHead(result.statusCode, result.headers);
     response.end(result.body);

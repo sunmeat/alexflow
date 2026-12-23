@@ -23,12 +23,12 @@ export interface Preferences {
   resume: { track: Track; position: number } | null;
 }
 export const defaults: Preferences = {
-  theme: 'dark', language: 'uk', disabled: [], priority: ['audius', 'archive', 'ccmixter', 'commons', 'funkwhale', 'openverse', 'peertube', 'suno', 'fma', 'musopen', 'classical'],
+  theme: 'dark', language: 'uk', disabled: [], priority: ['audius', 'archive', 'ccmixter', 'commons', 'funkwhale', 'openverse', 'peertube', 'suno', 'fma', 'musopen', 'classical', 'incompetech', 'jukebox', 'hiphoparchive', 'livemusic', 'communitymusic'],
   searches: [], artists: [], albums: [], blockedArtists: [], feedback: {}, volume: 0.75, muted: false, analysis: false,
   equalizer: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], preamp: 0, visualizer: 'bars', autoplay: true, resume: null,
 };
 
-export const usePreferences = create<Preferences>()(persist(() => defaults, { name: 'alexflow-preferences', version: 2, migrate: (stored) => { const prefs = stored as Partial<Preferences> | undefined; return { ...defaults, ...prefs, priority: [...new Set([...(prefs?.priority ?? []), ...defaults.priority])] }; } }));
+export const usePreferences = create<Preferences>()(persist(() => defaults, { name: 'alexflow-preferences', version: 3, migrate: (stored) => { const prefs = stored as Partial<Preferences> | undefined; return { ...defaults, ...prefs, priority: [...new Set([...(prefs?.priority ?? []), ...defaults.priority])] }; } }));
 export function saveSearch(text: string) {
   const searches = usePreferences.getState().searches.filter((item) => item.toLowerCase() !== text.toLowerCase());
   usePreferences.setState({ searches: [text, ...searches].slice(0, 10) });

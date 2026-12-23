@@ -70,3 +70,5 @@ AlexFlow also includes [music quizzes and Alex FM radio](docs/ENTERTAINMENT.md).
 ### Open music catalogs
 
 Suno AI Archive, Free Music Archive, Musopen and Classical Essentials are available from the Home and Explore pages, global search and source settings. See [provider compatibility](docs/PROVIDER-COMPATIBILITY.md).
+
+Additional free catalogs: Incompetech, National Jukebox, FMA Hip-Hop Archive, Live Music Archive and Community Music. Browse on Home/Explore or filter search by source.

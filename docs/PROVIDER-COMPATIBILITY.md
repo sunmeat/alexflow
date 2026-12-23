@@ -25,3 +25,13 @@ The live Chromium run used responses fetched through a TLS-verifying Node client
 | Classical Essentials | Existing local quiz catalog of 15 public-domain/CC0 recordings, now also available as full music tracks | Wikimedia Commons source links retained; quiz excerpt duration is not used as full track duration. |
 
 New catalogs are available on Home, Explore and in federated search and Settings. External playback availability is not guaranteed; no audio archive is copied into the project. No scraped all-rights-reserved or credential-required catalogs are enabled. Live smoke verification remains separate from fixture-based CI.
+
+## Additional sources
+
+- Incompetech: official pieces.json/genre.json, documented at https://incompetech.com/agent-section/, full MP3, CC BY 4.0.
+- National Jukebox: public LOC collection API, scoped to the 1900–1922 US public-domain dataset and music, not speech; https://data.labs.loc.gov/jukebox/. Public-domain status may differ by jurisdiction.
+- FMA Hip-Hop Archive: https://huggingface.co/datasets/travis-moore/dj-music, explicit per-track licenses and full MP3. Unknown license variants are skipped. Independent mirror of FMA material, not a separate artist catalog.
+- Live Music Archive: Internet Archive etree collection, explicit CC license and accessible files only.
+- Community Music: Internet Archive opensource_audio, music-related subjects, explicit CC license only. These two are additional collections, not independent services.
+
+No key or paid API required. Upstream response schema and network access may vary; fixture tests are not proof of live audio availability.
