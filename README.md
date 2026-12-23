@@ -62,3 +62,7 @@ The [deployment guide](docs/DEPLOYMENT.md) covers Node, Docker, Vercel, Netlify,
 ## Rights and attribution
 
 The project owner has yet to select a source-code license. Music and artwork remain subject to their respective rights and provider terms. Track details link to the original source and display license and attribution when supplied. The vinyl illustration is generated artwork for AlexFlow. [Sunmeat](https://sunmeat.dev/) is the project author.
+
+## Entertainment
+
+AlexFlow also includes [music quizzes and Alex FM radio](docs/ENTERTAINMENT.md).

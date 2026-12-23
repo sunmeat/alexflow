@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { AudioLines, ChevronLeft, ChevronRight, Compass, Heart, History, House, LibraryBig, ListMusic, Plus, Search, Settings as SettingsIcon, Sparkles, X, ChartNoAxesColumn, WifiOff } from 'lucide-react';
+import { AudioLines, ChevronLeft, ChevronRight, Compass, Heart, History, House, LibraryBig, ListMusic, Plus, Search, Settings as SettingsIcon, Sparkles, X, ChartNoAxesColumn, WifiOff, Gamepad2, Radio } from 'lucide-react';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Brand, Empty, IconButton, Modal, TrackDetails, playFrom } from './components';
 import { EntityPage, Explore, Home, Insights, LibraryPage, MixPage, SearchPage, genres, mixTracks, useDiscovery } from './Pages';
 import { NowPlaying, PlayerBar, Queue, cycleRepeat } from './PlayerUI';
 import { Settings } from './Settings';
+import { Entertainment, entertainmentText } from './Entertainment';
 import { createPlaylist, toggleFavorite, useLibrary } from './library';
 import { saveSearch, usePreferences } from './preferences';
 import { player, usePlayer } from './player';
@@ -14,6 +15,7 @@ import { mergeTracks, normal } from './domain';
 import type { Track } from './domain';
 
 const firstNav = [['/', 'home', House], ['/search', 'search', Search], ['/explore', 'explore', Compass], ['/mix', 'mix', Sparkles]] as const;
+const entertainmentNav = [['/quizzes', 'quizzes', Gamepad2], ['/radio', 'alexfm', Radio]] as const;
 const libraryNav = [['/library', 'library', LibraryBig], ['/favorites', 'favorites', Heart], ['/history', 'recent', History], ['/playlists', 'playlists', ListMusic], ['/insights', 'insights', ChartNoAxesColumn]] as const;
 
 function TopBar({ searchRef }: { searchRef: React.RefObject<HTMLInputElement | null> }) {
@@ -59,6 +61,7 @@ export default function App() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const entertainment = /^\/(quizzes|radio)(\/|$)/.test(location.pathname);
   const { favorites, playlists, history } = useLibrary();
   const { theme, language, feedback, blockedArtists, searches } = usePreferences();
   const { track, mix, queue } = usePlayer();
@@ -118,6 +121,12 @@ export default function App() {
 
   useEffect(() => { content.current?.scrollTo(0, 0); }, [location.pathname]);
   useEffect(() => {
+    if (!entertainment) return;
+    player.pause();
+    setQueueOpen(false);
+    setNowOpen(false);
+  }, [entertainment]);
+  useEffect(() => {
     if (!toast) return;
     const timeout = setTimeout(() => setToast(''), 4000);
     return () => clearTimeout(timeout);
@@ -135,6 +144,7 @@ export default function App() {
       if (key === 'escape' && !document.querySelector('dialog[open]')) setQueueOpen(false);
       if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented ||
           target?.closest('input, textarea, select, button, a, summary, [contenteditable]')) return;
+      if (/^\/(quizzes|radio)(\/|$)/.test(window.location.pathname) || /^#\/(quizzes|radio)(\/|$)/.test(window.location.hash)) return;
       const state = usePlayer.getState();
       const prefs = usePreferences.getState();
       const actions: Record<string, () => void> = {
@@ -164,12 +174,12 @@ export default function App() {
 
   const libraryProps = { favorites, history, playlists, details: setDetails, create: () => create(), act };
   const navLink = ([path, label, Icon]: readonly [string, string, typeof House]) =>
-    <NavLink key={path} to={path} end={path === '/'} className="nav-link"><Icon size={19} aria-hidden="true" /><span>{t(label)}</span></NavLink>;
+    <NavLink key={path} to={path} end={path === '/'} className="nav-link"><Icon size={19} aria-hidden="true" /><span>{label === 'quizzes' || label === 'alexfm' ? entertainmentText(i18n.language)[label] : t(label)}</span></NavLink>;
 
-  return <div className={'app-shell' + (queueOpen ? ' with-queue' : '')}>
+  return <div className={'app-shell' + (queueOpen ? ' with-queue' : '') + (entertainment ? ' entertainment-shell' : '')}>
     <a className="skip-link" href="#main">{t('skip')}</a>
     <aside className="sidebar"><Brand /><nav aria-label={t('navigation')}>
-      <div className="side-group">{firstNav.map(navLink)}</div>
+      <div className="side-group">{firstNav.map(navLink)}{entertainmentNav.map(navLink)}</div>
       <div className="side-group library-group"><div className="library-heading"><span>{t('mine')}</span><IconButton label={t('newPlaylist')} onClick={() => create()}><Plus /></IconButton></div>
         {libraryNav.map(navLink)}
       </div>
@@ -185,6 +195,8 @@ export default function App() {
           <Route path="/explore" element={<Explore details={setDetails} />} />
           <Route path="/search" element={<SearchPage details={setDetails} />} />
           <Route path="/mix" element={<MixPage details={setDetails} favorites={favorites} history={history} />} />
+          <Route path="/quizzes/*" element={<Entertainment kind="quizzes" />} />
+          <Route path="/radio" element={<Entertainment kind="radio" />} />
           <Route path="/artist/:id" element={<EntityPage kind="artist" details={setDetails} />} />
           <Route path="/album/:id" element={<EntityPage kind="album" details={setDetails} />} />
           <Route path="/archive/:id" element={<EntityPage kind="archive" details={setDetails} />} />
@@ -200,8 +212,8 @@ export default function App() {
       </main></div>
     </div>
     {queueOpen && <><button className="queue-scrim" aria-label={t('close')} onClick={() => setQueueOpen(false)} /><Queue close={() => setQueueOpen(false)} save={create} /></>}
-    <PlayerBar favorite={favorite} onFavorite={toggle} queue={queueOpen} onQueue={() => setQueueOpen(!queueOpen)} onNow={() => setNowOpen(true)} />
-    <nav className="mobile-nav" aria-label={t('navigation')}>{[firstNav[0], firstNav[1], firstNav[2], libraryNav[0], firstNav[3]].map(navLink)}</nav>
+    {!entertainment && <PlayerBar favorite={favorite} onFavorite={toggle} queue={queueOpen} onQueue={() => setQueueOpen(!queueOpen)} onNow={() => setNowOpen(true)} />}
+    <nav className="mobile-nav" aria-label={t('navigation')}>{[firstNav[0], firstNav[1], firstNav[2], libraryNav[0], firstNav[3], ...entertainmentNav].map(navLink)}</nav>
     {nowOpen && track && <NowPlaying close={() => setNowOpen(false)} favorite={favorite} onFavorite={toggle} openQueue={() => { setNowOpen(false); setQueueOpen(true); }} />}
     {details && <TrackDetails track={details} favorites={favorites} playlists={playlists} close={() => setDetails(null)} act={act} />}
     {newPlaylist && <Modal title={t('newPlaylist')} close={() => setNewPlaylist(false)}>
