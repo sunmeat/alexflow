@@ -2,5 +2,18 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{"source": "/((?!api/|assets/|.*\\.).*)", "destination": "/index.html"}]
+  "rewrites": [
+    {
+      "source": "/quiz-game/api/audius",
+      "destination": "https://suno-nesuno.vercel.app/api/audius"
+    },
+    {
+      "source": "/quiz-game/api/suno",
+      "destination": "https://suno-nesuno.vercel.app/api/suno"
+    },
+    {
+      "source": "/((?!api/|assets/|.*\\.).*)",
+      "destination": "/index.html"
+    }
+  ]
 }

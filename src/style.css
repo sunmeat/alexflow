@@ -351,3 +351,33 @@ main{max-width:1710px;margin:0 auto;padding:25px clamp(19px,3.05vw,48px) 46px;ou
 .compact-shelf .empty{min-height:calc(var(--shelf-card) + 42px)}
 @container (max-width:790px){.compact-shelf .track-cards{--shelf-card:calc((100cqw - 45px) / 4)}.compact-shelf .empty{--shelf-card:calc((100cqw - 45px) / 4)}}
 @container (max-width:520px){.compact-shelf .track-cards{--shelf-card:calc((100cqw - 25px) / 2.35)}.compact-shelf .empty{--shelf-card:calc((100cqw - 25px) / 2.35)}}
+
+/* Entertainment lives alongside the player, not on top of it. */
+.app-shell.entertainment-shell{grid-template-rows:minmax(0,1fr) 0}
+.entertainment-page{display:grid;gap:20px;min-width:0}
+.entertainment-header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.entertainment-header h1{font-size:clamp(30px,4vw,52px);margin:7px 0}
+.entertainment-kicker{display:flex;align-items:center;gap:8px;color:var(--accent);font-size:.8rem;font-weight:800}
+.entertainment-header .pill{display:inline-flex;align-items:center;gap:7px}
+.entertainment-games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.entertainment-tile{display:flex;align-items:center;gap:15px;min-height:115px;border:1px solid #75659b;border-radius:17px;padding:20px;color:#fff;background:linear-gradient(130deg,#392d55,#161923);transition:border-color .2s,transform .2s}
+.entertainment-tile.ai-tile{background:linear-gradient(130deg,#163d4b,#17192a);border-color:#437e8a}
+.entertainment-tile:hover,.entertainment-tile.selected{color:#fff;border-color:#d8bcff;transform:translateY(-2px)}
+.entertainment-tile div{flex:1;min-width:0}
+.entertainment-tile small,.entertainment-radio small{color:#d6c7ef;font-size:.68rem;font-weight:800;letter-spacing:.09em}
+.entertainment-tile h2{font-size:clamp(17px,2vw,25px);line-height:1.2;margin-top:7px}
+.entertainment-frame{width:100%;height:max(680px,calc(100dvh - 320px));border:1px solid var(--line);border-radius:16px;background:#090b13;display:block}
+.entertainment-frame.radio-frame{height:max(540px,calc(100dvh - 240px))}
+.entertainment-radio{display:flex;align-items:center;gap:24px;flex-wrap:wrap;background:linear-gradient(125deg,#27213f,#101e2a);border:1px solid #4a476e;border-radius:20px;padding:clamp(20px,4vw,48px);color:#fff;min-height:210px}
+.entertainment-radio div{flex:1;min-width:180px}
+.entertainment-radio h2{font-size:clamp(23px,3vw,36px);margin:8px 0}
+.entertainment-radio p{color:#d3cede}
+.entertainment-note{font-size:.85rem}
+@media(max-width:760px){
+  .app-shell.entertainment-shell{grid-template-rows:minmax(0,1fr) 0 var(--mobile)}
+  .entertainment-games{grid-template-columns:1fr}
+  .entertainment-tile{min-height:85px;padding:14px}
+  .entertainment-frame{height:max(700px,calc(100dvh - 200px));border-radius:10px}
+}
+.mobile-nav{overflow-x:auto;scrollbar-width:none}
+.mobile-nav .nav-link{width:auto;flex:1 0 64px;min-width:64px}

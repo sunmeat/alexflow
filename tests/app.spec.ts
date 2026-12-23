@@ -103,3 +103,20 @@ test('uses an equivalent alternate source when the first stream fails', async ({
   await page.getByRole('button', { name: 'Черга', exact: true }).click();
   await expect(page.getByRole('complementary', { name: 'Черга' }).locator('.source-list li').filter({ hasText: 'ccMixter' })).toContainText('Зараз грає');
 });
+
+test('entertainment routes expose both quizzes and the radio without automatic playback', async ({page}) => {
+  await page.route('https://alexfm.vercel.app/**', route => route.fulfill({contentType:'text/html',body:'<!doctype html><title>Radio test</title><h1>Radio test</h1>'}));
+  await page.goto('/quizzes');
+  await expect(page.locator('main').getByRole('heading',{name:'Музичні вікторини'})).toBeVisible();
+  await page.getByRole('link',{name:/Композитор за 30 секунд/}).click();
+  await expect(page.locator('iframe')).toHaveAttribute('src',/quiz-game\/index\.html$/);
+  await expect(page.frameLocator('iframe').locator('h1').first()).toContainText('композитора');
+  await page.getByRole('link',{name:/ШІ чи людина/}).click();
+  await expect(page.locator('iframe')).toHaveAttribute('src',/mode=ai$/);
+  await page.locator('.sidebar').getByRole('link',{name:'Alex FM'}).click();
+  await expect(page.locator('iframe')).toHaveCount(0);
+  await page.getByRole('button',{name:'Відкрити ефір'}).click();
+  await expect(page.frameLocator('iframe').getByRole('heading',{name:'Radio test'})).toBeVisible();
+  await page.locator('.sidebar').getByRole('link',{name:'Головна'}).click();
+  await expect(page.locator('iframe')).toHaveCount(0);
+});

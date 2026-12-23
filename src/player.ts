@@ -280,6 +280,14 @@ export const player = {
     attachMetadata(track);
     load(track, position, options.source);
   },
+  pause() {
+    if (audio) audio.pause();
+    if (usePlayer.getState().status === 'loading') {
+      version += 1;
+      teardown();
+      usePlayer.setState({ status: 'paused' });
+    }
+  },
   toggle() {
     const state = usePlayer.getState();
     if (state.status === 'playing' || state.status === 'loading') { audio?.pause(); return; }

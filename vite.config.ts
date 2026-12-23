@@ -18,6 +18,8 @@ function gatewayMiddleware() {
 
 export default defineConfig({
   base: process.env.ALEXFLOW_BASE_PATH ?? '/',
+  server: { proxy: { '/quiz-game/api': { target: 'https://suno-nesuno.vercel.app', changeOrigin: true, rewrite: (path) => path.replace(/^\/quiz-game/, '') } } },
+  preview: { proxy: { '/quiz-game/api': { target: 'https://suno-nesuno.vercel.app', changeOrigin: true, rewrite: (path) => path.replace(/^\/quiz-game/, '') } } },
   build: {
     rollupOptions: {
       output: {
@@ -48,7 +50,7 @@ export default defineConfig({
           { src: 'icon-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'], navigateFallbackDenylist: [/^\/api\//], cleanupOutdatedCaches: true, clientsClaim: true, globIgnores: ['**/og.png', '**/hls*.js'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'], navigateFallbackDenylist: [/^\/api\//, /^\/quiz-game\//], cleanupOutdatedCaches: true, clientsClaim: true, globIgnores: ['**/og.png', '**/hls*.js'] },
     }),
   ],
 });
