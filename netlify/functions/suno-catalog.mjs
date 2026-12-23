@@ -4,3 +4,5 @@ export default async (request) => {
   const result = await querySunoCatalog(Object.fromEntries(new URL(request.url).searchParams));
   return Response.json(result.body,{status:result.status,headers:{'cache-control':result.status===200?'public, max-age=300':'no-store'}});
 };
+
+export const config = { path: '/api/suno-catalog' };

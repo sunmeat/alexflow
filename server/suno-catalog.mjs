@@ -65,7 +65,7 @@ export function filterCatalog(tracks, query, page) {
   const words = (aliases[term] ?? term).split(' ').filter(Boolean);
   const matches = tracks.filter((t) => words.every((word) => t.searchable.includes(word)));
   const offset = (page - 1) * PAGE_SIZE;
-  return { tracks: matches.slice(offset, offset + PAGE_SIZE).map(({searchable, ...t}) => t), more: matches.length > offset + PAGE_SIZE, total: matches.length };
+  return { tracks: matches.slice(offset, offset + PAGE_SIZE).map(({id,title,duration,genre,createdAt,artwork}) => ({id,title,duration,genre,createdAt,artwork})), more: matches.length > offset + PAGE_SIZE, total: matches.length };
 }
 
 export async function querySunoCatalog(input) {
