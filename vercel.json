@@ -12,7 +12,7 @@
       "destination": "https://suno-nesuno.vercel.app/api/suno"
     },
     {
-      "source": "/((?!api/|assets/|.*\\.).*)",
+      "source": "/((?!api/|assets/|_vercel/|.*\\.).*)",
       "destination": "/index.html"
     }
   ]
