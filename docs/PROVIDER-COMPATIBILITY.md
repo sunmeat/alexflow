@@ -14,3 +14,14 @@ Live probes ran on 3 December 2026. Results represent the observed environment a
 | YouTube Music | The external URL is encoded and tested. | Results and playback remain on YouTube Music. |
 
 The live Chromium run used responses fetched through a TLS-verifying Node client because the test browser rejected the environment's proxy certificate. This verified decoding, progress, pause, and seek with actual Audius bytes and catalog results. It did not establish direct cross-origin browser behavior outside the environment.
+
+## Open catalog expansion (23 December 2026)
+
+| Catalog | Access | Rights and limitations |
+| --- | --- | --- |
+| Suno AI Archive | https://huggingface.co/datasets/Kukedlc/suno-ai-music-dataset — dynamic CSV, paginated metadata, full MP3 URL from published archive | Uploader declares CC BY 4.0; attribution and AI label retained. Not the official Suno catalog. No account or paid API. |
+| Free Music Archive | https://archive.org/details/freemusicarchive — collection-scoped advanced search | Requires an explicit Creative Commons license on each Archive item; playback depends on the source. |
+| Musopen | https://archive.org/details/musopen — scoped search for open classical recordings | Requires explicit CC or public-domain mark; source links retained. |
+| Classical Essentials | Existing local quiz catalog of 15 public-domain/CC0 recordings, now also available as full music tracks | Wikimedia Commons source links retained; quiz excerpt duration is not used as full track duration. |
+
+New catalogs are available on Home, Explore and in federated search and Settings. External playback availability is not guaranteed; no audio archive is copied into the project. No scraped all-rights-reserved or credential-required catalogs are enabled. Live smoke verification remains separate from fixture-based CI.

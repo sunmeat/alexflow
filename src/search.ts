@@ -38,9 +38,9 @@ export function useDebounce(value: string) {
   return debounced;
 }
 
-export function useFederated(text: string, depths: Partial<Record<ProviderId, number>>, enabled = true) {
+export function useFederated(text: string, depths: Partial<Record<ProviderId, number>>, enabled = true, source?: ProviderId) {
   const disabled = usePreferences((state) => state.disabled);
-  const active = enabled && text ? providers.filter((provider) => provider.capabilities.search && !disabled.includes(provider.id)) : [];
+  const active = enabled && text ? providers.filter((provider) => provider.capabilities.search && !disabled.includes(provider.id) && (!source || provider.id === source)) : [];
   const entries = active.flatMap((provider) => Array.from({ length: depths[provider.id] ?? 1 }, (_, index) => ({ provider, page: index + 1 })));
   const results = useQueries({
     queries: entries.map(({ provider, page }) => ({

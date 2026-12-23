@@ -4,7 +4,7 @@ import { ArrowUpRight, AudioLines, ChevronDown, Disc3, Flame, Heart, History, Li
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Cover, Empty, Modal, TrackCards, TrackRows, playFrom } from './components';
-import { audiusDetails, audiusEntities, archiveAlbum, discovery, providers } from './providers';
+import { audiusDetails, audiusEntities, archiveAlbum, discovery, providers, providerRegistry } from './providers';
 import { mergeTracks, normal, playable, safeUrl } from './domain';
 import type { Album, Artist, ProviderId, Track } from './domain';
 import { useDebounce, useFederated } from './search';
@@ -58,6 +58,37 @@ function CatalogShelf({ mode, compact, details }: { mode: 'trending' | 'latest';
   </section>;
 }
 
+const openCatalogs = [
+  { id: 'suno', query: 'suno', icon: Sparkles },
+  { id: 'fma', query: 'free music archive', icon: Music2 },
+  { id: 'musopen', query: 'musopen', icon: Disc3 },
+  { id: 'classical', query: 'classical', icon: AudioLines },
+] as const;
+
+function OpenCatalogShelf({ details, compact = false }: { details: Details; compact?: boolean }) {
+  const { t } = useTranslation();
+  const disabled = usePreferences((state) => state.disabled);
+  const [selected, setSelected] = useState<ProviderId>('suno');
+  const options = openCatalogs.filter((item) => !disabled.includes(item.id));
+  const active = options.find((item) => item.id === selected) ?? options[0];
+  const provider = active ? providerRegistry.get(active.id) : undefined;
+  const query = useQuery({
+    queryKey: ['open-catalog', active?.id, active?.query],
+    queryFn: ({ signal }) => provider!.search!({ text: active!.query, page: 1 }, signal),
+    enabled: Boolean(active && provider?.search), staleTime: 10 * 60_000, retry: 1,
+  });
+  if (!active) return null;
+  const tracks = query.data?.tracks ?? [];
+  return <section className="music-section open-catalog-shelf">
+    <div className="section-heading"><h2>{t('openCatalogs')}</h2><Link className="see-all" to={'/search?q=' + encodeURIComponent(active.query) + '&source=' + active.id}>{t('showAll')} <ArrowUpRight size={15} /></Link></div>
+    <div className="open-catalog-tabs" role="group" aria-label={t('sources')}>{options.map(({ id, icon: Icon }) =>
+      <button type="button" className="pill" key={id} aria-pressed={active.id === id} onClick={() => setSelected(id)}><Icon size={16} />{providerRegistry.get(id)?.name}</button>)}</div>
+    <p>{t(provider?.note ?? 'sources')}</p>
+    {query.isPending ? <Skeleton /> : tracks.length ? <TrackCards tracks={compact ? tracks.slice(0, 6) : tracks} onDetails={details} /> :
+      <Empty title={t(query.isError ? 'searchFailed' : 'noResults')}>{query.isError && <button className="pill" onClick={() => void query.refetch()}>{t('retries')}</button>}</Empty>}
+  </section>;
+}
+
 export function Home({ details, history, mix }: { details: Details; history: HistoryEntry[]; mix: () => void }) {
   const { t } = useTranslation();
   const resume = usePreferences((state) => state.resume);
@@ -73,6 +104,7 @@ export function Home({ details, history, mix }: { details: Details; history: His
     </section>
     {resume && <div className="resume-strip"><Cover src={resume.track.artwork} /><div><strong>{t('continue')}</strong><p>{resume.track.title} · {resume.track.artist}</p></div>
       <button className="pill" onClick={() => player.play(resume.track, { position: resume.position })}><Play size={16} />{t('resume')}</button></div>}
+    <OpenCatalogShelf compact details={details} />
     <CatalogShelf mode="trending" compact details={details} />
     <section className="music-section"><div className="section-heading"><h2>{t('genres')}</h2><Link to="/explore" className="see-all">{t('showAll')} <ArrowUpRight size={15} /></Link></div><GenreGrid compact /></section>
     {recent.length > 0 && <section className="music-section"><div className="section-heading"><h2>{t('recent')}</h2><Link to="/history" className="see-all">{t('showAll')}</Link></div>
@@ -86,6 +118,7 @@ export function Explore({ details }: { details: Details }) {
   const [params] = useSearchParams();
   const section = params.get('section');
   return <><div className="page-heading"><h1>{t('explore')}</h1></div>
+    <OpenCatalogShelf details={details} />
     {section !== 'latest' && <CatalogShelf mode="trending" details={details} />}
     {section !== 'trending' && <CatalogShelf mode="latest" details={details} />}
     <section className="music-section"><h2>{t('genres')}</h2><GenreGrid /></section></>;
@@ -102,18 +135,20 @@ const emptyDepths: Partial<Record<ProviderId, number>> = {};
 
 export function SearchPage({ details }: { details: Details }) {
   const { t } = useTranslation();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const term = useDebounce((params.get('q') ?? '').slice(0, 120));
   const [pagination, setPagination] = useState<{ term: string; depths: Partial<Record<ProviderId, number>> }>({ term: '', depths: {} });
   const [tab, setTab] = useState<'all' | 'tracks' | 'artists' | 'albums' | 'playlists'>('all');
-  const [provider, setProvider] = useState<ProviderId | ''>('');
+  const requestedProvider = params.get('source') as ProviderId;
+  const provider: ProviderId | '' = providerRegistry.get(requestedProvider)?.capabilities.search ? requestedProvider : '';
+  const setProvider = (value: string) => setParams((old) => { const next = new URLSearchParams(old); if (value) next.set('source', value); else next.delete('source'); return next; });
   const [onlyFull, setOnlyFull] = useState(false);
   const loadMoreButton = useRef<HTMLButtonElement>(null);
   const [filters, setFilters] = useState({ genre: '', year: '', license: '', min: '', max: '' });
   const disabled = usePreferences((state) => state.disabled);
   const searches = usePreferences((state) => state.searches);
   const depths = pagination.term === term ? pagination.depths : emptyDepths;
-  const federated = useFederated(term, depths, tab === 'all' || tab === 'tracks');
+  const federated = useFederated(term, depths, tab === 'all' || tab === 'tracks', provider || undefined);
   const enabled = Boolean(term) && !disabled.includes('audius');
   const artists = useQuery({ queryKey: ['entities', 'artist', term], queryFn: ({ signal }) => audiusEntities('artist', term, signal), enabled: enabled && (tab === 'all' || tab === 'artists') });
   const albums = useQuery({ queryKey: ['entities', 'album', term], queryFn: ({ signal }) => audiusEntities('album', term, signal), enabled: enabled && (tab === 'all' || tab === 'albums') });
@@ -125,7 +160,7 @@ export function SearchPage({ details }: { details: Details }) {
     (!filters.license || track.sources.some((source) => normal(source.license?.label).includes(normal(filters.license)))) &&
     (!filters.min || (track.duration !== undefined && track.duration >= Number(filters.min) * 60)) &&
     (!filters.max || (track.duration !== undefined && track.duration <= Number(filters.max) * 60)));
-  const paginatable = federated.more.filter((id) => (depths[id] ?? 1) < 20);
+  const paginatable = federated.more.filter((id) => (depths[id] ?? 1) < (id === 'suno' ? 50 : 20));
   const pageKey = paginatable.join('|');
   const more = () => setPagination({
     term, depths: { ...depths, ...Object.fromEntries(paginatable.map((id) => [id, (depths[id] ?? 1) + 1])) },

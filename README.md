@@ -66,3 +66,7 @@ The project owner has yet to select a source-code license. Music and artwork rem
 ## Entertainment
 
 AlexFlow also includes [music quizzes and Alex FM radio](docs/ENTERTAINMENT.md).
+
+### Open music catalogs
+
+Suno AI Archive, Free Music Archive, Musopen and Classical Essentials are available from the Home and Explore pages, global search and source settings. See [provider compatibility](docs/PROVIDER-COMPATIBILITY.md).
