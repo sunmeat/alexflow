@@ -34,7 +34,8 @@ export function normalizeIncompetech(data, genres={}) {
   const result=[];
   for(const t of unpack(data)) {
     if(!t||typeof t!=='object')continue;
-    const id=str(t.uuid)||str(t.isrc), title=str(t.title), file=str(t.filename);
+    const id=str(t.uuid)||str(t.isrc), title=str(t.title), filename=str(t.filename);
+    const file=filename && !/\.[a-z0-9]{2,5}$/i.test(filename)?filename+'.mp3':filename;
     if(!id||!title||!file||/[\/\\]/.test(file)||!(/\.mp3$/i.test(file)))continue;
     const genreValue=genres[String(t.genre)], genre=typeof genreValue==='string'?genreValue:str(genreValue?.name??genreValue?.genre)||strings(t.genre);
     result.push({id,title,artist:'Kevin MacLeod',page:inc+'music.html?isrc='+encodeURIComponent(str(t.isrc)||id),stream:inc+'mp3-royaltyfree/'+encodeURIComponent(file),license:'CC BY 4.0',licenseUrl:CC+'licenses/by/4.0/',duration:duration(t.length),genre,isrc:str(t.isrc)||undefined,search:[genre,strings(t.instruments),strings(t.feel),str(t.description),'incompetech kevin macleod instrumental'].join(' ')});
@@ -46,7 +47,11 @@ export function fmaLicense(value) {
   const original=str(value), s=original.toLowerCase();
   if(/public domain mark|public domain$/.test(s))return {license:original,licenseUrl:CC+'publicdomain/mark/1.0/'};
   if(/\bcc0\b|public domain dedication/.test(s))return {license:original,licenseUrl:CC+'publicdomain/zero/1.0/'};
-  const kind=s.match(/\bby(?:-nc)?(?:-sa|-nd)?\b/)?.[0] || (s.includes('attribution')?'by'+(s.includes('noncommercial')||s.includes('non-commercial')?'-nc':'')+(s.includes('sharealike')||s.includes('share alike')?'-sa':s.includes('noderivatives')||s.includes('no derivatives')||s.includes('no derivative')?'-nd':''):'');
+  const compact=s.replace(/[^a-z]/g,'');
+  const codes=['by-nc-nd','by-nc-sa','by-nc','by-nd','by-sa','by'];
+  const short=s.match(/\bby(?:[- ]nc)?(?:[- ]sa|[- ]nd)?\b/)?.[0]?.replaceAll(' ','-');
+  const names={'attributionnoncommercialnoderivatives':'by-nc-nd','attributionnoncommercialnoderivs':'by-nc-nd','attributionnoncommercialsharealike':'by-nc-sa','attributionnoncommercial':'by-nc','attributionnoderivatives':'by-nd','attributionnoderivs':'by-nd','attributionsharealike':'by-sa','attribution':'by'};
+  const kind=short&&codes.includes(short)?short:Object.entries(names).find(([name])=>compact.startsWith(name)||compact.startsWith('creative'+ 'commons'+name))?.[1];
   const version=s.match(/\b([1-4]\.[05])\b/)?.[1];
   if(!kind||!version)return;
   const tail=s.slice(s.indexOf(version)+version.length).trim().replace(/^[\s,()/-]+|[\s,()/-]+$/g,'');
@@ -65,14 +70,14 @@ async function hiphop(){return cached('hiphop',async()=>{
   const tree=await json('https://huggingface.co/api/datasets/travis-moore/dj-music/tree/main/metadata/fma?limit=1000',2_000_000);
   const files=array(tree).map(x=>str(x.path)).filter(x=>/^metadata\/fma\/part-[a-zA-Z0-9_-]+\.jsonl$/.test(x)).slice(0,80);
   if(!files.length)throw Error('Empty hip-hop manifest');
-  const all=[]; let failed=0;
-  for(let i=0;i<files.length;i+=8){
-    const results=await Promise.allSettled(files.slice(i,i+8).map(async file=>(await raw(hf+'/resolve/main/'+file,2_000_000,5000)).split('\n').filter(Boolean).flatMap(line=>{try{return [JSON.parse(line)];}catch{return []}})));
+  const all=[]; let failed=0; const deadline=Date.now()+5600;
+  for(let i=0;i<files.length&&Date.now()<deadline;i+=12){
+    const results=await Promise.allSettled(files.slice(i,i+12).map(async file=>(await raw(hf+'/resolve/main/'+file,2_000_000,Math.max(250,deadline-Date.now()))).split('\n').filter(Boolean).flatMap(line=>{try{return [JSON.parse(line)];}catch{return []}})));
     for(const result of results)if(result.status==='fulfilled')all.push(...normalizeHipHop(result.value));else failed++;
   }
   const tracks=[...new Map(all.map(t=>[t.id,t])).values()];
   if(!tracks.length||failed===files.length)throw Error('Hip-hop archive unavailable');return tracks;
-});}
+},120000);}
 function locAudio(resources) {
   const files=array(resources).flatMap(r=>array(r.files).flat(2));
   return files.map(f=>safe(f?.url)).find(u=>u&&new URL(u).hostname.endsWith('.loc.gov')&&/\.mp3(?:[?#]|$)/i.test(u));
