@@ -11,7 +11,7 @@ import { useDebounce, useFederated } from './search';
 import { moveItem, usePreferences } from './preferences';
 import { player, usePlayer } from './player';
 import type { HistoryEntry, Playlist } from './library';
-import { createPlaylist, library, removeFromPlaylist } from './library';
+import { createPlaylist, library, removeFromPlaylist, toggleFavorite } from './library';
 
 type Details = (track: Track) => void;
 export const genres = [
@@ -301,7 +301,8 @@ export function LibraryPage({ mode, favorites, history, playlists, details, crea
         {edit && <EditPlaylist playlist={playlist} save={(changes) => { act(library.playlists.update(playlist.id, changes)); setEdit(false); }} close={() => setEdit(false)} />}
       </>}
       {tracks.length ? <TrackRows tracks={sort ? [...tracks].sort((a, b) => a.title.localeCompare(b.title)) : tracks} onDetails={details}
-        onRemove={playlist ? (track) => act(removeFromPlaylist(playlist.id, track.id)) : undefined}
+        onRemove={mode === 'favorites' ? (track) => act(toggleFavorite(track)) : playlist ? (track) => act(removeFromPlaylist(playlist.id, track.id)) : undefined}
+        removeLabel={mode === 'favorites' ? t('unfavorite') : t('remove')}
         onMove={playlist && !sort ? (index, offset) => act(library.transaction('rw', library.playlists, async () => {
           const latest = await library.playlists.get(playlist.id);
           if (latest?.tracks[index]?.id === tracks[index]?.id) await library.playlists.put({ ...latest, tracks: moveItem(latest.tracks, index, offset) });

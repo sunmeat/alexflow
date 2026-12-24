@@ -1,8 +1,9 @@
-import { ArrowUpRight, Gamepad2, Guitar, Hourglass, ListMusic, Piano, Radio, Sparkles, Timer, Users } from 'lucide-react';
+import { ArrowUpRight, Gamepad2, Guitar, Hourglass, ListMusic, Piano, Radio as RadioIcon, Sparkles, Timer, Users } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { QuizGame, quizModeIds } from './Quizzes';
 import type { QuizMode } from './Quizzes';
+import { Radio } from './Radio';
 
 const modes: Array<{ id: QuizMode; icon: typeof Piano; meta: string; title: string; description: string; tone: string }> = [
   { id: 'composer', icon: Piano, meta: 'quizMetaComposer', title: 'quizComposer', description: 'quizComposerDesc', tone: 'composer-tile' },
@@ -21,11 +22,10 @@ export function Entertainment({ kind }: { kind: 'quizzes' | 'radio' }) {
   return <section className="entertainment-page">
     <header className="entertainment-header">
       <div>
-        <div className="entertainment-kicker">{kind === 'radio' ? <Radio size={17} /> : <Gamepad2 size={17} />} AlexFlow / {kind === 'radio' ? 'Alex FM' : t('quizzes')}</div>
-        <h1>{kind === 'radio' ? 'Alex FM' : t('quizHeading')}</h1>
+        <div className="entertainment-kicker">{kind === 'radio' ? <RadioIcon size={17} /> : <Gamepad2 size={17} />} AlexFlow / {kind === 'radio' ? t('radioKicker') : t('quizzes')}</div>
+        <h1>{kind === 'radio' ? t('radioHeading') : t('quizHeading')}</h1>
         <p>{kind === 'radio' ? t('radioText') : t('quizSubtitle')}</p>
       </div>
-      {kind === 'radio' && <a className="pill" href="https://alexfm.vercel.app/" target="_blank" rel="noopener noreferrer">{t('openOriginal')} <ArrowUpRight size={15} /></a>}
     </header>
     {kind === 'quizzes' ? <>
       <div className="entertainment-games">
@@ -38,9 +38,6 @@ export function Entertainment({ kind }: { kind: 'quizzes' | 'radio' }) {
         ))}
       </div>
       {mode ? <QuizGame /> : <p className="entertainment-note">{t('quizChoose')} · {t('quizKeyboardNote')}</p>}
-    </> : <>
-      <iframe className="entertainment-frame radio-frame" src="https://alexfm.vercel.app/?autoplay=1" title="Alex FM" allow="autoplay; fullscreen" allowFullScreen />
-      <p className="radio-hint" role="note">{t('radioAutoplayHint')}</p>
-    </>}
+    </> : <Radio />}
   </section>;
 }

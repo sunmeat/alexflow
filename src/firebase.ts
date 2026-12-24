@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { browserLocalPersistence, getAuth, GoogleAuthProvider, setPersistence } from 'firebase/auth';
 import { getDatabase } from 'firebase/database';
 
 // These values are public Firebase web configuration, not secrets. Environment variables can
@@ -21,4 +21,6 @@ const firebaseConfig = {
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+void setPersistence(auth, browserLocalPersistence).catch(() => {});
 export const rtdb = getDatabase(app);

@@ -23,7 +23,7 @@ export interface Preferences {
   resume: { track: Track; position: number } | null;
 }
 export const defaults: Preferences = {
-  theme: 'dark', language: 'uk', disabled: [], priority: ['audius', 'archive', 'ccmixter', 'commons', 'funkwhale', 'openverse', 'peertube', 'suno', 'fma', 'musopen', 'classical', 'incompetech', 'jukebox', 'hiphoparchive', 'livemusic', 'communitymusic', 'freepd', 'ia_classical', 'great78'],
+  theme: 'dark', language: 'ru', disabled: [], priority: ['audius', 'archive', 'ccmixter', 'commons', 'funkwhale', 'openverse', 'peertube', 'suno', 'fma', 'musopen', 'classical', 'incompetech', 'jukebox', 'hiphoparchive', 'livemusic', 'communitymusic', 'freepd', 'ia_classical', 'great78'],
   searches: [], artists: [], albums: [], blockedArtists: [], feedback: {}, volume: 0.75, muted: false, analysis: false,
   equalizer: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], preamp: 0, visualizer: 'bars', autoplay: true, resume: null,
 };

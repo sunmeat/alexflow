@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Compass, Heart, History, LibraryBig, ListMusic, LogIn, Plus, Search, Settings as SettingsIcon, Sparkles, X, ChartNoAxesColumn, WifiOff, Gamepad2, Radio } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Compass, Heart, History, LibraryBig, ListMusic, LogIn, Search, Settings as SettingsIcon, Sparkles, X, ChartNoAxesColumn, WifiOff, Gamepad2, Radio } from 'lucide-react';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Brand, Empty, IconButton, Modal, TrackDetails, playFrom } from './components';
@@ -113,7 +113,7 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    const active = language === 'system' ? 'uk' : language;
+    const active = language === 'system' ? 'ru' : language;
     void i18n.changeLanguage(active);
     document.documentElement.lang = active;
   }, [language, i18n]);
@@ -191,12 +191,9 @@ export default function App() {
     <a className="skip-link" href="#main">{t('skip')}</a>
     <aside className="sidebar"><Brand /><nav aria-label={t('navigation')}>
       <div className="side-group">{firstNav.map(navLink)}{entertainmentNav.map(navLink)}</div>
-      <div className="side-group library-group"><div className="library-heading"><span>{t('mine')}</span><IconButton label={t('newPlaylist')} onClick={() => create()}><Plus /></IconButton></div>
-        {libraryNav.map(navLink)}
-      </div>
+      <div className="side-group library-group">{libraryNav.map(navLink)}</div>
       {playlists.length > 0 && <div className="side-playlists">{playlists.slice(0, 8).map((item) => <NavLink key={item.id} to={'/playlist/' + item.id} className="nav-link"><ListMusic size={17} /><span>{item.title}</span></NavLink>)}</div>}
     </nav>
-    <div className="side-bottom"><Brand subtitle /></div>
     </aside>
     <div className="center"><TopBar searchRef={searchRef} />
       <div className="scroll-pane" ref={content}><main id="main" tabIndex={-1}>

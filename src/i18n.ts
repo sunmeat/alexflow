@@ -39,7 +39,16 @@ const uk = {
   quizAudioBlocked: 'Браузер очікує натискання. Натисни «Прослухати фрагмент».', quizAudioError: 'Не вдалося відтворити фрагмент. Спробуй наступне питання.',
   quizCorrect: 'Правильно!', quizWrong: 'Не вгадано', quizSpeedBonus: '+{{bonus}} за швидкість', quizCorrectAnswer: 'Правильна відповідь: {{answer}}',
   quizFact: 'Історичний факт', quizSource: 'Джерело', quizSourceLink: 'Джерело й ліцензія', quizFinish: 'Показати результат',
-  quizNext: 'Наступне питання', quizSeconds: '{{count}} с', radioAutoplayHint: 'Якщо браузер заблокував автозапуск, натисніть play у плеєрі Alex FM.',
+  quizNext: 'Наступне питання', quizSeconds: '{{count}} с', radioAutoplayHint: 'Якщо браузер заблокував автозапуск, натисніть кнопку відтворення.',
+  radioHeading: 'Радіо AlexFlow', radioKicker: 'Радіо', radioText: 'Відкриті каталоги, які звучать без зупинки.',
+  radioLiveBadge: '● LIVE', radioNow: 'Зараз в ефірі', radioStations: 'Радіостанції', radioLiveStream: 'Прямий ефір',
+  radioStationAlexfm: 'Alex FM Live', radioStationAlexfmDesc: 'Прямий ефір Alex FM.',
+  radioStationMix: 'AlexFlow Mix', radioStationMixDesc: 'Популярне з Audius без зупинки.',
+  radioStationElectronic: 'Electronic / Synth', radioStationElectronicDesc: 'Електроніка та синтезатори з Audius.',
+  radioStationJazz: 'Jazz & Lounge', radioStationJazzDesc: 'Джаз з Audius та Incompetech.',
+  radioStationClassical: 'Classical Flow', radioStationClassicalDesc: 'Класика з Wikimedia Commons і Musopen.',
+  radioStationSuno: 'Suno AI Radio', radioStationSunoDesc: 'ШІ-треки з відкритого архіву Suno.',
+  radioNoTracks: 'Не вдалося завантажити треки цієї станції.', radioPlaybackError: 'Не вдалося відтворити потік. Спробуйте наступний трек.',
   freepdNote: 'Музика FreePD у суспільному надбанні (CC0).', iaClassicalNote: 'Класика Internet Archive з перевіркою відкритих ліцензій.',
   great78Note: 'Історичні записи Great 78 Project з перевіркою відкритих ліцензій.',
   incompetechNote: "Музика Кевіна Маклауда, CC BY 4.0.", jukeboxNote: "Історичні музичні записи 1900–1922 років, суспільне надбання США.", hiphoparchiveNote: "Незалежний хіп-хоп, реп та біти з відкритими ліцензіями FMA.", livemusicNote: "Концертні записи з явно вказаними відкритими ліцензіями.", communitymusicNote: "Музика спільноти Internet Archive з відкритими ліцензіями.",
@@ -133,7 +142,16 @@ const en = {
   quizAudioBlocked: 'The browser needs a click. Press “Play excerpt”.', quizAudioError: 'The excerpt could not play. Try the next question.',
   quizCorrect: 'Correct!', quizWrong: 'Not quite', quizSpeedBonus: '+{{bonus}} for speed', quizCorrectAnswer: 'Correct answer: {{answer}}',
   quizFact: 'Historical fact', quizSource: 'Source', quizSourceLink: 'Source and license', quizFinish: 'Show result',
-  quizNext: 'Next question', quizSeconds: '{{count}} sec', radioAutoplayHint: 'If the browser blocked autoplay, press play in the Alex FM player.',
+  quizNext: 'Next question', quizSeconds: '{{count}} sec', radioAutoplayHint: 'If the browser blocked autoplay, press the play button.',
+  radioHeading: 'AlexFlow Radio', radioKicker: 'Radio', radioText: 'Open catalogs that keep playing without stopping.',
+  radioLiveBadge: '● LIVE', radioNow: 'Now on air', radioStations: 'Radio stations', radioLiveStream: 'Live stream',
+  radioStationAlexfm: 'Alex FM Live', radioStationAlexfmDesc: 'The live Alex FM stream.',
+  radioStationMix: 'AlexFlow Mix', radioStationMixDesc: 'Trending tracks from Audius, non-stop.',
+  radioStationElectronic: 'Electronic / Synth', radioStationElectronicDesc: 'Electronic music and synths from Audius.',
+  radioStationJazz: 'Jazz & Lounge', radioStationJazzDesc: 'Jazz from Audius and Incompetech.',
+  radioStationClassical: 'Classical Flow', radioStationClassicalDesc: 'Classical music from Wikimedia Commons and Musopen.',
+  radioStationSuno: 'Suno AI Radio', radioStationSunoDesc: 'AI tracks from the open Suno archive.',
+  radioNoTracks: 'Could not load tracks for this station.', radioPlaybackError: 'Could not play the stream. Try the next track.',
   freepdNote: 'Public-domain FreePD music (CC0).', iaClassicalNote: 'Internet Archive classical recordings with verified open licenses.',
   great78Note: 'Great 78 Project historical recordings with verified open licenses.',
   incompetechNote: "Kevin MacLeod's music, CC BY 4.0.", jukeboxNote: "Historical musical recordings from 1900–1922, US public domain.", hiphoparchiveNote: "Independent hip-hop, rap and beats from openly licensed FMA tracks.", livemusicNote: "Concert recordings with explicit open licenses.", communitymusicNote: "Openly licensed music contributed to Internet Archive.",
@@ -241,5 +259,5 @@ const catalogTranslations: Record<string, Record<string, string>> = {
   }
 };
 
-void i18n.use(initReactI18next).init({ resources: { uk: { translation: uk }, en: { translation: en }, ...Object.fromEntries(Object.entries(extraTranslations).map(([language, translation]) => [language, { translation: { ...translation, ...catalogTranslations[language], ...featureTranslations[language as keyof typeof featureTranslations] } }])) }, lng: 'uk', fallbackLng: 'uk', interpolation: { escapeValue: false } });
+void i18n.use(initReactI18next).init({ resources: { uk: { translation: uk }, en: { translation: en }, ...Object.fromEntries(Object.entries(extraTranslations).map(([language, translation]) => [language, { translation: { ...translation, ...catalogTranslations[language], ...featureTranslations[language as keyof typeof featureTranslations] } }])) }, lng: 'ru', fallbackLng: 'ru', interpolation: { escapeValue: false } });
 export default i18n;

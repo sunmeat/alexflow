@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut } from 'firebase/auth';
+import { getRedirectResult, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import { get, ref, set } from 'firebase/database';
 import { auth, googleProvider, rtdb } from './firebase';
@@ -12,12 +12,22 @@ interface AuthState {
   status: 'loading' | 'ready' | 'unavailable';
   syncStatus: SyncStatus;
   error?: AuthError;
+  errorCode?: string;
   busy: boolean;
   signInWithGoogle: () => Promise<void>;
   signOutUser: () => Promise<void>;
 }
 
 let syncingUid: string | undefined;
+
+function errorCodeOf(error: unknown) {
+  const code = (error as { code?: unknown })?.code;
+  return typeof code === 'string' ? code : undefined;
+}
+
+function authErrorFor(code?: string): AuthError {
+  return typeof navigator !== 'undefined' && navigator.onLine === false || code === 'auth/network-request-failed' ? 'offline' : 'authFailed';
+}
 
 async function syncLibrary(uid: string) {
   if (syncingUid === uid) return;
@@ -48,37 +58,43 @@ export const useAuth = create<AuthState>((set) => ({
   busy: false,
   async signInWithGoogle() {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      set({ error: 'offline', busy: false });
+      set({ error: 'offline', errorCode: undefined, busy: false });
       return;
     }
-    set({ busy: true, error: undefined });
+    set({ busy: true, error: undefined, errorCode: undefined });
     try {
-      await signInWithPopup(auth, googleProvider);
-      set({ busy: false });
+      const credential = await signInWithPopup(auth, googleProvider);
+      set({ user: credential.user, status: 'ready', error: undefined, errorCode: undefined, busy: false });
+      void syncLibrary(credential.user.uid);
     } catch (error) {
-      const code = (error as { code?: string })?.code;
-      if (code === 'auth/popup-blocked') {
+      const code = errorCodeOf(error);
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        set({ busy: false });
+        return;
+      }
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
         try {
           await signInWithRedirect(auth, googleProvider);
-          set({ busy: false });
         } catch (redirectError) {
-          const redirectCode = (redirectError as { code?: string })?.code;
-          set({ busy: false, error: typeof navigator !== 'undefined' && navigator.onLine === false || redirectCode === 'auth/network-request-failed' ? 'offline' : 'authFailed' });
+          const redirectCode = errorCodeOf(redirectError);
+          console.error('Firebase redirect sign-in failed', redirectCode ?? redirectError);
+          set({ busy: false, error: authErrorFor(redirectCode), errorCode: redirectCode ?? 'auth/unknown' });
         }
-      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        set({ busy: false });
-      } else {
-        set({ busy: false, error: typeof navigator !== 'undefined' && navigator.onLine === false || code === 'auth/network-request-failed' ? 'offline' : 'authFailed' });
+        return;
       }
+      console.error('Firebase Google sign-in failed', code ?? error);
+      set({ busy: false, error: authErrorFor(code), errorCode: code ?? 'auth/unknown' });
     }
   },
   async signOutUser() {
-    set({ busy: true, error: undefined });
+    set({ busy: true, error: undefined, errorCode: undefined });
     try {
       await signOut(auth);
       set({ busy: false, syncStatus: 'idle' });
-    } catch {
-      set({ busy: false, error: 'authFailed' });
+    } catch (error) {
+      const code = errorCodeOf(error);
+      console.error('Firebase sign-out failed', code ?? error);
+      set({ busy: false, error: 'authFailed', errorCode: code ?? 'auth/unknown' });
     }
   },
 }));
@@ -87,14 +103,25 @@ export const useAuth = create<AuthState>((set) => ({
 // a guest profile instead of surfacing an unhandled exception from the login screen.
 try {
   onAuthStateChanged(auth, (user) => {
-    useAuth.setState({ user, status: 'ready', error: undefined });
+    useAuth.setState({ user, status: 'ready', ...(user ? { error: undefined, errorCode: undefined } : {}) });
     if (user) void syncLibrary(user.uid);
     else {
       syncingUid = undefined;
       useAuth.setState({ syncStatus: 'idle' });
     }
-  }, () => {
-    useAuth.setState({ user: null, status: 'unavailable', syncStatus: 'idle', error: 'authUnavailable' });
+  }, (error) => {
+    const code = errorCodeOf(error);
+    console.error('Firebase auth state failed', code ?? error);
+    useAuth.setState({ user: null, status: 'unavailable', syncStatus: 'idle', error: 'authUnavailable', errorCode: code ?? 'auth/unknown' });
+  });
+  void getRedirectResult(auth).then((result) => {
+    if (!result?.user) return;
+    useAuth.setState({ user: result.user, status: 'ready', error: undefined, errorCode: undefined, busy: false });
+    void syncLibrary(result.user.uid);
+  }).catch((error: unknown) => {
+    const code = errorCodeOf(error);
+    console.error('Firebase redirect sign-in failed', code ?? error);
+    useAuth.setState({ busy: false, error: authErrorFor(code), errorCode: code ?? 'auth/unknown' });
   });
 } catch {
   useAuth.setState({ user: null, status: 'unavailable', error: 'authUnavailable' });

@@ -16,7 +16,7 @@ function GoogleMark() {
 
 export function Login() {
   const { t } = useTranslation();
-  const { user, status, syncStatus, error, busy, signInWithGoogle, signOutUser } = useAuth();
+  const { user, status, syncStatus, error, errorCode, busy, signInWithGoogle, signOutUser } = useAuth();
   useEffect(() => {
     if (status === 'unavailable') useAuth.setState({ error: 'authUnavailable' });
   }, [status]);
@@ -43,8 +43,8 @@ export function Login() {
         </button>
         <p className="login-local-note"><ShieldCheck size={16} />{t('authLocalNote')}</p>
       </div>}
-      {user && error && <p className="login-message" role="status">{t(syncKey)}</p>}
-      {!user && error && <p className="login-message" role="status">{t(error === 'offline' ? 'authOffline' : error === 'authUnavailable' ? 'authUnavailable' : 'authFailed')}</p>}
+      {user && error && <p className="login-message" role="status">{t(syncKey)}{errorCode && <code className="login-error-code">{errorCode}</code>}</p>}
+      {!user && error && <p className="login-message" role="status">{t(error === 'offline' ? 'authOffline' : error === 'authUnavailable' ? 'authUnavailable' : 'authFailed')}{errorCode && <code className="login-error-code">{errorCode}</code>}</p>}
       <p className="login-hint"><LogIn size={15} />{t('authSyncHint')}</p>
     </div>
   </section>;

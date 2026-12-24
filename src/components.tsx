@@ -14,10 +14,10 @@ export function IconButton({ label, children, className = '', ...props }: Button
   return <button type="button" title={label} aria-label={label} className={'icon-button ' + className} {...props}>{children}</button>;
 }
 
-export function Brand({ subtitle = false, className = '' }: { subtitle?: boolean; className?: string }) {
+export function Brand({ className = '' }: { className?: string }) {
   return <Link to="/" className={'brand ' + className} aria-label="AlexFlow — All music. One flow.">
     <AudioLines aria-hidden="true" />
-    <span className="brand-copy"><span className="brand-word">AlexFlow</span>{subtitle && <small>All music. One flow.</small>}</span>
+    <span className="brand-word">AlexFlow</span>
   </Link>;
 }
 
@@ -93,7 +93,7 @@ export function TrackCards({ tracks, onDetails, eager = false }: { tracks: Track
   ))}</div>;
 }
 
-export function TrackRows({ tracks, onDetails, onRemove, onMove }: { tracks: Track[]; onDetails: (track: Track) => void; onRemove?: (track: Track) => void; onMove?: (index: number, offset: number) => void }) {
+export function TrackRows({ tracks, onDetails, onRemove, onMove, removeLabel }: { tracks: Track[]; onDetails: (track: Track) => void; onRemove?: (track: Track) => void; onMove?: (index: number, offset: number) => void; removeLabel?: string }) {
   const { t } = useTranslation();
   const playing = usePlayer((state) => state.track?.id);
   const warm = useWarm();
@@ -111,7 +111,7 @@ export function TrackRows({ tracks, onDetails, onRemove, onMove }: { tracks: Tra
       <div className="row-actions">
         {onMove && <><IconButton label={t('up')} disabled={index === 0} onClick={() => onMove(index, -1)}><ArrowUp /></IconButton>
         <IconButton label={t('down')} disabled={index === tracks.length - 1} onClick={() => onMove(index, 1)}><ArrowDown /></IconButton></>}
-        {onRemove && <IconButton label={t('remove')} onClick={() => onRemove(track)}><X /></IconButton>}
+        {onRemove && <IconButton label={removeLabel ?? t('remove')} onClick={() => onRemove(track)}><X /></IconButton>}
         <IconButton label={t('more')} onClick={() => onDetails(track)}><ChevronRight /></IconButton>
       </div>
     </li>

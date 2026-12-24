@@ -50,9 +50,7 @@ svg{flex:none}
 .sidebar{background:var(--side);padding:29px 15px 15px;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
 .brand{display:inline-flex;gap:10px;align-items:center;font-size:27px;letter-spacing:-.065em;font-weight:850;width:max-content;margin:0 0 39px 13px;color:var(--accent)}
 .brand>svg{color:var(--accent);width:29px;height:29px;stroke-width:2.6}
-.brand-copy{display:flex;flex-direction:column;min-width:0;gap:2px}
 .brand-word{background:linear-gradient(100deg,var(--brand-start),var(--accent) 52%,var(--brand-end));background-clip:text;-webkit-background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
-.brand small{font-size:.62rem;font-weight:700;letter-spacing:.04em;color:var(--subtle);white-space:nowrap;text-transform:none}
 .brand:hover .brand-word{filter:brightness(1.12)}
 :root{--brand-start:#ead7ff;--brand-end:#ff9edb}
 :root[data-theme=light]{--brand-start:#4b168d;--brand-end:#9a286f}
@@ -63,15 +61,7 @@ svg{flex:none}
 .nav-link:hover{color:var(--text);background:var(--surface)}
 .nav-link.active{background:var(--accent-bg);color:var(--accent)}
 .library-group{margin-bottom:14px}
-.library-heading{display:flex;align-items:center;justify-content:space-between;padding-left:13px;color:var(--subtle);font-weight:800;font-size:.76rem;text-transform:uppercase;letter-spacing:.09em}
-.library-heading .icon-button{height:31px;width:31px;min-width:31px}
 .side-playlists{border-top:1px solid var(--line);padding-top:9px}
-.side-bottom{margin-top:auto;padding:14px 4px 0;margin-left:7px;margin-right:7px;border-top:1px solid var(--line)}
-.side-bottom .brand{margin:0;padding:4px 2px;width:100%;font-size:20px;gap:9px}
-.side-bottom .brand>svg{width:23px;height:23px}
-.side-bottom .brand small{font-size:.61rem}
-.side-signature{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);color:var(--subtle);font-size:.73rem;letter-spacing:.025em;margin:13px 8px 0;padding:15px 4px 0}
-.side-signature svg{color:var(--accent)}
 .center{display:flex;flex-direction:column;min-height:0;min-width:0}
 .topbar{height:80px;flex:none;display:flex;align-items:center;gap:17px;padding:0 clamp(19px,3.05vw,48px);background:var(--bg);border-bottom:1px solid var(--line);z-index:4}
 .history-controls{display:flex;gap:5px}
@@ -378,26 +368,18 @@ main{max-width:1710px;margin:0 auto;padding:25px clamp(19px,3.05vw,48px) 46px;ou
 .entertainment-header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .entertainment-header h1{font-size:clamp(30px,4vw,52px);margin:7px 0}
 .entertainment-kicker{display:flex;align-items:center;gap:8px;color:var(--accent);font-size:.8rem;font-weight:800}
-.entertainment-header .pill{display:inline-flex;align-items:center;gap:7px}
 .entertainment-games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .entertainment-tile{display:flex;align-items:center;gap:15px;min-height:115px;border:1px solid #75659b;border-radius:17px;padding:20px;color:#fff;background:linear-gradient(130deg,#392d55,#161923);transition:border-color .2s,transform .2s}
 .entertainment-tile.ai-tile{background:linear-gradient(130deg,#163d4b,#17192a);border-color:#437e8a}
 .entertainment-tile:hover,.entertainment-tile.selected{color:#fff;border-color:#d8bcff;transform:translateY(-2px)}
 .entertainment-tile div{flex:1;min-width:0}
-.entertainment-tile small,.entertainment-radio small{color:#d6c7ef;font-size:.68rem;font-weight:800;letter-spacing:.09em}
+.entertainment-tile small{color:#d6c7ef;font-size:.68rem;font-weight:800;letter-spacing:.09em}
 .entertainment-tile h2{font-size:clamp(17px,2vw,25px);line-height:1.2;margin-top:7px}
-.entertainment-frame{width:100%;height:max(680px,calc(100dvh - 320px));border:1px solid var(--line);border-radius:16px;background:#090b13;display:block}
-.entertainment-frame.radio-frame{height:max(540px,calc(100dvh - 240px))}
-.entertainment-radio{display:flex;align-items:center;gap:24px;flex-wrap:wrap;background:linear-gradient(125deg,#27213f,#101e2a);border:1px solid #4a476e;border-radius:20px;padding:clamp(20px,4vw,48px);color:#fff;min-height:210px}
-.entertainment-radio div{flex:1;min-width:180px}
-.entertainment-radio h2{font-size:clamp(23px,3vw,36px);margin:8px 0}
-.entertainment-radio p{color:#d3cede}
 .entertainment-note{font-size:.85rem}
 @media(max-width:760px){
   .app-shell.entertainment-shell{grid-template-rows:minmax(0,1fr) 0 var(--mobile)}
   .entertainment-games{grid-template-columns:1fr}
   .entertainment-tile{min-height:85px;padding:14px}
-  .entertainment-frame{height:max(700px,calc(100dvh - 200px));border-radius:10px}
 }
 .mobile-nav{overflow-x:auto;scrollbar-width:thin}
 .mobile-nav .nav-link{width:auto;flex:1 0 64px;min-width:64px}
@@ -411,7 +393,6 @@ main{max-width:1710px;margin:0 auto;padding:25px clamp(19px,3.05vw,48px) 46px;ou
 
 /* Brand footer attribution is part of the single AlexFlow wordmark. */
 .brand-word{line-height:1.05}
-.side-bottom .brand-word{letter-spacing:-.045em}
 
 /* Native quizzes */
 .quiz-game{margin-top:4px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,var(--surface),var(--bg));padding:clamp(16px,2.5vw,28px);display:grid;gap:16px;min-width:0;box-shadow:0 18px 45px var(--shadow)}
@@ -506,6 +487,46 @@ main{max-width:1710px;margin:0 auto;padding:25px clamp(19px,3.05vw,48px) 46px;ou
 .login-local-note,.login-hint{display:flex;gap:7px;align-items:flex-start;font-size:.78rem;color:var(--muted)}
 .login-local-note svg,.login-hint svg{color:var(--accent);margin-top:2px}
 .login-message{font-size:.82rem;color:var(--bad);font-weight:650}
+.login-error-code{display:inline-block;margin-left:8px;padding:2px 6px;border-radius:6px;background:var(--raised);color:var(--text);font:600 .72rem/1.4 ui-monospace,monospace;overflow-wrap:anywhere}
+
+/* Native multi-station radio */
+.radio-console{display:grid;gap:16px;min-width:0}
+.radio-audio{display:none}
+.radio-player-card{border:1px solid var(--line);border-radius:20px;background:radial-gradient(circle at 15% 0%,var(--accent-bg),transparent 52%),var(--surface);box-shadow:0 18px 45px var(--shadow);padding:clamp(16px,2.5vw,26px);display:grid;gap:14px;overflow:hidden}
+.radio-card-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.radio-live-badge{display:inline-flex;align-items:center;gap:8px;color:var(--bad);font-size:.72rem;font-weight:850;letter-spacing:.09em}
+.radio-live-badge i{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 22%,transparent);animation:radio-live-pulse 1.6s ease-in-out infinite}
+@keyframes radio-live-pulse{50%{box-shadow:0 0 0 8px transparent;opacity:.65}}
+.radio-station-label{font-weight:800;color:var(--accent)}
+.radio-track-counter{margin-left:auto;font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.radio-stage{display:grid;gap:16px}
+.radio-visualizer{display:flex;align-items:center;gap:4px;height:96px;padding:10px 4px;border-radius:14px;background:color-mix(in srgb,var(--bg) 65%,transparent);overflow:hidden}
+.radio-visualizer i{flex:1;min-width:2px;border-radius:999px;background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 30%,var(--line)));transform-origin:center;opacity:.75}
+.radio-visualizer.is-playing i{animation:radio-bar .9s ease-in-out infinite alternate}
+@keyframes radio-bar{from{transform:scaleY(.35);opacity:.55}to{transform:scaleY(1);opacity:1}}
+.radio-now{display:grid;gap:4px;min-width:0}
+.radio-now small{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:800}
+.radio-now h2{font-size:clamp(24px,3vw,38px);line-height:1.1;overflow-wrap:anywhere}
+.radio-artist{font-size:1rem;color:var(--muted)}
+.radio-attribution{font-size:.78rem;color:var(--subtle);overflow-wrap:anywhere}
+.radio-attribution a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+.radio-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--line)}
+.radio-toggle{width:50px;height:50px;min-width:50px;background:var(--accent);color:var(--bg);border-radius:50%;margin-top:10px}
+.radio-toggle:hover{background:var(--accent);color:var(--bg);filter:brightness(1.08)}
+.radio-skip{margin-top:10px}
+.radio-volume{display:flex;align-items:center;gap:8px;margin-left:auto;margin-top:10px;min-width:150px;flex:1;justify-content:flex-end}
+.radio-volume svg{color:var(--muted)}
+.radio-volume input{width:min(180px,100%)}
+.radio-message{font-size:.82rem;color:var(--accent);font-weight:650}
+.radio-message.error{color:var(--bad)}
+.radio-stations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.radio-station{display:flex;align-items:flex-start;gap:11px;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);padding:13px 14px;min-height:74px;transition:border-color .18s,background .18s,transform .18s}
+.radio-station:hover{border-color:var(--accent);background:var(--accent-bg);transform:translateY(-1px)}
+.radio-station[aria-pressed=true]{border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
+.radio-station>svg{color:var(--accent);margin-top:2px}
+.radio-station span{display:grid;gap:3px;min-width:0}
+.radio-station strong{font-size:.87rem}
+.radio-station small{font-size:.72rem;line-height:1.35;color:var(--muted);font-weight:500}
 
 /* Entertainment additions */
 .entertainment-tile{align-items:flex-start}
@@ -516,8 +537,6 @@ main{max-width:1710px;margin:0 auto;padding:25px clamp(19px,3.05vw,48px) 46px;ou
 .entertainment-tile.blitz-tile{background:linear-gradient(130deg,#4a3522,#1d1718);border-color:#8a6540}
 .entertainment-tile.instrument-tile{background:linear-gradient(130deg,#253a58,#141923);border-color:#4c6f9c}
 .entertainment-tile.chronology-tile{background:linear-gradient(130deg,#3e2b56,#171723);border-color:#72518d}
-.radio-hint{font-size:.8rem;color:var(--subtle);margin-top:-8px}
-
 /* Catalog tabs are horizontally scrollable on narrow screens instead of pushing the page down. */
 @media(max-width:760px){
   .open-catalog-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:5px;scrollbar-width:thin}
@@ -532,8 +551,12 @@ main{max-width:1710px;margin:0 auto;padding:25px clamp(19px,3.05vw,48px) 46px;ou
   .login-page{min-height:auto;padding:14px 0}
   .login-card{padding:22px 18px;border-radius:18px}
   .login-profile>.pill{width:100%;justify-content:center}
+  .radio-stations{grid-template-columns:1fr}
+  .radio-volume{flex-basis:100%;margin-left:0;justify-content:flex-start}
+  .radio-volume input{flex:1;width:auto}
 }
 @media(prefers-reduced-motion:reduce){
   .quiz-loader,.quiz-stage.listening .quiz-live-dot,.quiz-stage.listening .quiz-wave i{animation:none!important}
-  .quiz-option,.entertainment-tile{transform:none!important}
+  .radio-live-badge i,.radio-visualizer.is-playing i{animation:none!important}
+  .quiz-option,.entertainment-tile,.radio-station{transform:none!important}
 }
