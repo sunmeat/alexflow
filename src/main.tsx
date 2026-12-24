@@ -12,7 +12,7 @@ function filterAnalytics(event: BeforeSendEvent): BeforeSendEvent | null {
   if (event.type !== 'pageview') return null;
   const url = new URL(event.url, window.location.origin);
   const section = url.pathname.split('/').filter(Boolean)[0] || '';
-  const publicSections = new Set(['search','explore','mix','library','favorites','history','playlists','insights','settings','quizzes','radio','artist','album','track']);
+  const publicSections = new Set(['search','explore','mix','library','favorites','history','playlists','insights','settings','quizzes','radio','login','artist','album','track']);
   url.pathname = publicSections.has(section) ? '/' + section : '/';
   url.search = '';
   url.hash = '';

@@ -3,6 +3,7 @@ const agent = new EnvHttpProxyAgent();
 const inc = 'https://incompetech.com/music/royalty-free/';
 const hf = 'https://huggingface.co/datasets/travis-moore/dj-music';
 const loc = 'https://www.loc.gov/';
+const freepdBase = 'https://freepd.com/';
 const CC = 'https://creativecommons.org/';
 const cache = new Map(), pending = new Map();
 const PAGE = 24;
@@ -92,6 +93,44 @@ export function normalizeJukebox(result, detail) {
   if(!stream)return;
   return {id:page,title,artist:strings(item.contributors)||strings(result?.contributor)||'National Jukebox',page,stream,license:'Public domain (US)',licenseUrl:CC+'publicdomain/mark/1.0/',genre,year,artwork:safe(array(result?.image_url)[0])};
 }
+const decodeHtml = (value) => String(value ?? '').replace(/<[^>]*>/g,'').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&#0*39;|&apos;/gi,"'").replace(/&quot;/gi,'"').trim();
+export function normalizeFreepd(html) {
+  const tracks = [];
+  for (const match of String(html ?? '').matchAll(/<tr\b[\s\S]*?<\/tr>/gi)) {
+    const block = match[0];
+    const audio = /<source\b[^>]*\bsrc\s*=\s*["']([^"']+\.mp3(?:\?[^"']*)?)["']/i.exec(block);
+    if (!audio) continue;
+    let stream;
+    try {
+      const parsed = new URL(decodeHtml(audio[1]), freepdBase);
+      if (parsed.pathname.startsWith('/music/') && /\.mp3$/i.test(parsed.pathname)) stream = safe(parsed.href, 'freepd.com');
+    } catch { stream = undefined; }
+    if (!stream) continue;
+    const pathname = new URL(stream).pathname;
+    const id = decodeURIComponent(pathname.slice('/music/'.length)).replace(/\.mp3$/i, '');
+    const title = decodeHtml(/<b[^>]*>([\s\S]*?)<\/b>/i.exec(block)?.[1]) || decodeURIComponent(pathname.slice('/music/'.length)).replace(/\.mp3$/i, '').replaceAll('_', ' ');
+    const artist = decodeHtml(/Written by\s*<a\b[^>]*>([\s\S]*?)<\/a>/i.exec(block)?.[1]) || undefined;
+    const time = /Time:\s*<\/strong>\s*(?:&nbsp;)?\s*([0-9]+:[0-9]{2})/i.exec(block)?.[1];
+    if (!id || !title) continue;
+    tracks.push({
+      id, title, artist, page: freepdBase, stream, license: 'CC0 1.0',
+      licenseUrl: CC + 'publicdomain/zero/1.0/', duration: duration(time), genre: 'FreePD',
+      search: ['freepd cc0 public domain', title, artist].filter(Boolean).join(' '),
+    });
+  }
+  return [...new Map(tracks.map((track) => [track.id, track])).values()];
+}
+async function freepd() {
+  return cached('freepd', async () => {
+    const home = await raw(freepdBase);
+    const categories = [...new Set([...home.matchAll(/\bhref\s*=\s*["']\/([a-z0-9_-]+\.php)["']/gi)].map((match) => match[1]))].slice(0, 14);
+    const pages = await Promise.allSettled(categories.map((category) => raw(freepdBase + category)));
+    const tracks = [...normalizeFreepd(home), ...pages.flatMap((page) => page.status === 'fulfilled' ? normalizeFreepd(page.value) : [])];
+    const unique = [...new Map(tracks.map((track) => [track.id, track])).values()];
+    if (!unique.length) throw Error('Empty FreePD catalog');
+    return unique;
+  }, 120000);
+}
 async function jukebox(q,page) {
   const term=norm(q)==='national jukebox'?'':q;
   const u=new URL(loc+'collections/national-jukebox/');
@@ -114,9 +153,9 @@ export function filterTracks(tracks,q,page){
 }
 export async function queryOpenMusic(input){
   const source=input.source,q=typeof input.q==='string'?input.q.trim():'',page=Number(input.page??1);
-  if(!['incompetech','hiphoparchive','jukebox'].includes(source)||!q||q.length>120||!Number.isInteger(page)||page<1||page>50||Object.keys(input).some(k=>!['source','q','page'].includes(k)))return {status:400,body:{error:'Invalid catalog query'}};
+  if(!['incompetech','hiphoparchive','jukebox','freepd'].includes(source)||!q||q.length>120||!Number.isInteger(page)||page<1||page>50||Object.keys(input).some(k=>!['source','q','page'].includes(k)))return {status:400,body:{error:'Invalid catalog query'}};
   try{
-    const body=source==='jukebox'?await cached('loc:'+q+':'+page,()=>jukebox(q,page),600000):filterTracks(await(source==='incompetech'?incompetech():hiphop()),q,page);
+    const body=source==='jukebox'?await cached('loc:'+q+':'+page,()=>jukebox(q,page),600000):filterTracks(await(source==='incompetech'?incompetech():source==='freepd'?freepd():hiphop()),q,page);
     return {status:200,body};
   }catch{return {status:502,body:{error:'Music catalog unavailable'}};}
 }

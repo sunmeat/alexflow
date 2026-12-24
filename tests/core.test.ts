@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatTime, mergeTracks, normal, playable, trackSchema } from '../src/domain';
+import { readFileSync } from 'node:fs';
+import { formatTime, mergeTracks, normal, playable, safeUrl, trackSchema } from '../src/domain';
 import type { Track } from '../src/domain';
 import { providers } from '../src/providers';
 
@@ -30,11 +31,27 @@ describe('catalog domain', () => {
     expect(trackSchema.safeParse(a).success).toBe(true);
     expect(formatTime(Number.NaN)).toBe('0:00');
   });
-  it('registers seventeen unique sources and URL-encodes external search', () => {
-    expect(new Set(providers.map((entry) => entry.id)).size).toBe(17);
+  it('registers twenty unique sources and URL-encodes external search', () => {
+    expect(new Set(providers.map((entry) => entry.id)).size).toBe(20);
+    expect(providers.map((entry) => entry.id)).toEqual(expect.arrayContaining(['freepd', 'ia_classical', 'great78']));
     const external = providers.find((entry) => entry.id === 'youtube');
     expect(external?.search).toBeUndefined();
     expect(new URL(external!.externalUrl!('джаз & rock')).searchParams.get('q')).toBe('джаз & rock');
   });
+  it('ships a verified public-domain classical catalog for the player and quizzes', () => {
+    const catalog = JSON.parse(readFileSync(new URL('../public/quiz-game/classical.json', import.meta.url), 'utf8')) as Array<Record<string, unknown>>;
+    const added = catalog.filter((entry) => entry.composed !== undefined);
+    expect(catalog.length).toBeGreaterThanOrEqual(50);
+    expect(added.length).toBeGreaterThanOrEqual(35);
+    expect(new Set(added.map((entry) => entry.composer)).size).toBeGreaterThanOrEqual(15);
+    for (const entry of added) {
+      expect(safeUrl.safeParse(entry.audio).success).toBe(true);
+      expect(String(entry.audio)).toMatch(/^https:\/\/upload\.wikimedia\.org\//);
+      expect(safeUrl.safeParse(entry.sourceUrl).success).toBe(true);
+      expect(['CC0 1.0', 'Public Domain Mark 1.0']).toContain(entry.license);
+      expect(['baroque', 'classical', 'romantic', 'modern']).toContain(entry.period);
+      expect(['piano', 'strings', 'orchestra', 'chamber', 'electronic']).toContain(entry.instrument);
+      expect(Number(entry.composed)).toBeGreaterThan(0);
+    }
+  });
 });
-

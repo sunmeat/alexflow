@@ -15,7 +15,7 @@ export async function queryCcMixter(input) {
 
   const url = new URL('https://ccmixter.org/api/query');
   url.search = new URLSearchParams({
-    f: 'json', search: query, search_type: 'any', limit: '12', offset: String((page - 1) * 12),
+    f: 'json', search: query, search_type: 'any', limit: '24', offset: String((page - 1) * 24),
   });
   const key = url.href;
   const cached = retained.get(key);
@@ -67,7 +67,7 @@ async function getCatalog(url) {
     const body = JSON.parse(raw);
     if (!Array.isArray(body)) throw new Error('Unexpected catalog response');
     // Keep upstream filesystem paths and comment markup out of API responses.
-    const fields = body.slice(0, 12).map((item) => ({
+    const fields = body.slice(0, 24).map((item) => ({
       upload_id: item.upload_id, upload_name: item.upload_name, user_real_name: item.user_real_name,
       user_name: item.user_name, upload_tags: item.upload_tags, file_page_url: item.file_page_url,
       license_url: item.license_url, license_name: item.license_name,

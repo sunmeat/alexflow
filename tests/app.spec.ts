@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const u = { name: 'Test Artist', id: 'test-artist', handle: 'test-artist' };
-const item = { id: 'test-track', title: 'Fixture Jazz', user: u, permalink: '/test-artist/fixture-jazz', duration: 8, is_available: true, is_streamable: true };
+const item = { id: 'test-track', title: 'Fixture Jazz', user: u, permalink: '/test-artist/fixture-jazz', duration: 8, genre: 'Jazz', is_available: true, is_streamable: true };
 const second = { ...item, id: 'test-second', title: 'Fixture Jazz Two', permalink: '/test-artist/fixture-jazz-two' };
 
 // An actual PCM fixture exercises HTMLMediaElement events and seeking.
@@ -20,6 +20,9 @@ function pcm() {
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/open-music?*', route => route.fulfill({json:{tracks:[],more:false,total:0}}));
   await page.route('**/api/suno-catalog?*', route => route.fulfill({json:{tracks:[],more:false,total:0}}));
+  await page.route('https://upload.wikimedia.org/**', route => route.fulfill({
+    body: pcm(), contentType: 'audio/wav', headers: { 'access-control-allow-origin': '*' },
+  }));
   await page.route('https://api.audius.co/v1/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/stream')) {
@@ -43,6 +46,13 @@ test('search, playback, navigation, queue, favorites, playlist and preferences',
   const issues: Error[] = [];
   page.on('pageerror', (error) => issues.push(error));
   await page.goto('/');
+  await expect(page.locator('.sidebar').getByRole('link', { name: 'Головна', exact: true })).toHaveCount(0);
+  await expect(page.locator('.sidebar').getByRole('link', { name: 'Пошук', exact: true })).toHaveCount(0);
+  await expect(page.locator('.sidebar').getByRole('link', { name: 'Налаштування', exact: true })).toHaveCount(0);
+  await expect(page.locator('.top-settings')).toHaveAttribute('href', '/settings');
+  await page.goto('/explore');
+  await page.locator('.side-bottom .brand').click();
+  await expect(page).toHaveURL('/');
   await page.getByRole('textbox', { name: 'Треки, виконавці, альбоми' }).fill('jazz');
   await expect(page).toHaveURL(/search\?q=jazz/);
   await page.locator('.track-rows').getByRole('button', { name: 'Відтворити · Fixture Jazz', exact: true }).click();
@@ -80,6 +90,10 @@ for (const [width, height] of [[390, 844], [820, 1180], [1440, 960]]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
     expect(axe.violations.map((failure) => ({ id: failure.id, affected: failure.nodes.map((node) => node.target) }))).toEqual([]);
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+    const lightAxe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(lightAxe.violations.map((failure) => ({ id: failure.id, affected: failure.nodes.map((node) => node.target) }))).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   });
 }
 
@@ -106,20 +120,41 @@ test('uses an equivalent alternate source when the first stream fails', async ({
   await expect(page.getByRole('complementary', { name: 'Черга' }).locator('.source-list li').filter({ hasText: 'ccMixter' })).toContainText('Зараз грає');
 });
 
-test('entertainment routes expose both quizzes and the radio without automatic playback', async ({page}) => {
+test('quizzes are native and radio mounts immediately', async ({page}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.route('https://alexfm.vercel.app/**', route => route.fulfill({contentType:'text/html',body:'<!doctype html><title>Radio test</title><h1>Radio test</h1>'}));
   await page.goto('/quizzes');
   await expect(page.locator('main').getByRole('heading',{name:'Музичні вікторини'})).toBeVisible();
-  await page.getByRole('link',{name:/Композитор за 30 секунд/}).click();
-  await expect(page.locator('iframe')).toHaveAttribute('src',/quiz-game\/index\.html$/);
-  await expect(page.frameLocator('iframe').locator('h1').first()).toContainText('композитора');
-  await page.getByRole('link',{name:/ШІ чи людина/}).click();
-  await expect(page.locator('iframe')).toHaveAttribute('src',/mode=ai$/);
-  await page.locator('.sidebar').getByRole('link',{name:'Alex FM'}).click();
   await expect(page.locator('iframe')).toHaveCount(0);
-  await page.getByRole('button',{name:'Відкрити ефір'}).click();
-  await expect(page.frameLocator('iframe').getByRole('heading',{name:'Radio test'})).toBeVisible();
-  await page.locator('.sidebar').getByRole('link',{name:'Головна'}).click();
+  await expect(page.locator('.entertainment-tile')).toHaveCount(7);
+  await expect(page.getByRole('link',{name:'Відкрити оригінал'})).toHaveCount(0);
+  await page.getByRole('link',{name:/Композитор за 30 секунд/}).click();
+  await expect(page).toHaveURL(/\/quizzes\/composer$/);
+  await expect(page.locator('iframe')).toHaveCount(0);
+  await expect(page.locator('.quiz-game')).toBeVisible();
+  await page.getByRole('button',{name:'Почати гру'}).click();
+  await expect(page.locator('.quiz-prompt')).toContainText('Хто композитор?');
+  await expect.poll(() => page.locator('.quiz-option').count()).toBeGreaterThanOrEqual(3);
+  await expect(page.locator('.quiz-option').first()).toBeEnabled();
+  await expect.poll(() => page.locator('.quiz-wave i').first().evaluate((node) => getComputedStyle(node).animationName)).toBe('none');
+  await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
+  const playToggle = page.locator('.quiz-play');
+  const initialToggleLabel = await playToggle.getAttribute('aria-label');
+  await page.keyboard.press('Space');
+  await expect(playToggle).toHaveAttribute('aria-label', initialToggleLabel === 'Пауза фрагмента' ? 'Прослухати фрагмент' : 'Пауза фрагмента');
+  await page.keyboard.press('Space');
+  await expect(playToggle).toHaveAttribute('aria-label', initialToggleLabel!);
+  await page.keyboard.press('1');
+  await expect(page.locator('.quiz-feedback')).toBeVisible();
+  await expect(page.locator('#sourceLink')).toBeVisible();
+  await page.getByRole('link',{name:'Усі вікторини'}).click();
+  await expect(page.locator('.entertainment-tile')).toHaveCount(7);
+  await page.locator('.sidebar').getByRole('link',{name:'Alex FM'}).click();
+  await expect(page.locator('iframe.radio-frame')).toHaveAttribute('src',/alexfm\.vercel\.app\/\?autoplay=1$/);
+  await expect(page.locator('iframe.radio-frame')).toHaveAttribute('allow',/autoplay/);
+  await expect(page.getByRole('button',{name:/Відкрити ефір/})).toHaveCount(0);
+  await expect(page.frameLocator('iframe.radio-frame').getByRole('heading',{name:'Radio test'})).toBeVisible();
+  await page.locator('.side-bottom .brand').click();
   await expect(page.locator('iframe')).toHaveCount(0);
 });
 
@@ -145,4 +180,41 @@ test('Incompetech catalog is accessible in the open music shelf',async({page})=>
   await shelf.getByRole('link').click();
   await expect(page).toHaveURL(/source=incompetech/);
   await expect(page.locator('main').getByText('Incompetech Jazz Fixture').first()).toBeVisible();
+});
+
+test('login route shows Google sign-in without errors or horizontal overflow at 390px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const issues: Error[] = [];
+  page.on('pageerror', (error) => issues.push(error));
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name: 'Вхід до AlexFlow' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Увійти через Google/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(axe.violations.map((failure) => ({ id: failure.id, affected: failure.nodes.map((node) => node.target) }))).toEqual([]);
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+  const lightAxe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(lightAxe.violations.map((failure) => ({ id: failure.id, affected: failure.nodes.map((node) => node.target) }))).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  expect(issues).toEqual([]);
+});
+
+test('all seven quiz modes can start a native round', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.route('**/api/suno-catalog?*', route => route.fulfill({ json: { tracks: [{
+    id: '12345678-abcd-abcd-abcd-123456789abc', title: 'Fixture AI', duration: 60, genre: 'Electronic',
+  }], more: false, total: 1 } }));
+  await page.route('https://huggingface.co/datasets/Kukedlc/suno-ai-music-dataset/**', route => route.fulfill({
+    body: pcm(), contentType: 'audio/wav', headers: { 'access-control-allow-origin': '*' },
+  }));
+  for (const mode of ['composer', 'ai', 'era', 'genre', 'blitz', 'instrument', 'chronology']) {
+    await page.goto('/quizzes/' + mode);
+    await expect(page.locator('.quiz-game')).toHaveAttribute('data-quiz-mode', mode);
+    const start = page.locator('.quiz-start-panel').getByRole('button', { name: 'Почати гру' });
+    await expect(start).toBeVisible({ timeout: 20_000 });
+    await start.click();
+    await expect(page.locator('.quiz-prompt')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.quiz-option').first()).toBeEnabled({ timeout: 20_000 });
+    expect(await page.locator('.quiz-option').count()).toBeGreaterThanOrEqual(2);
+  }
 });

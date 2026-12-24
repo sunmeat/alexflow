@@ -91,3 +91,36 @@ export async function clearLibrary() {
     await Promise.all([library.favorites.clear(), library.playlists.clear(), library.history.clear()]);
   });
 }
+
+export interface LibrarySnapshot {
+  favorites: Track[];
+  playlists: Playlist[];
+}
+
+// Merge a cloud snapshot into the local Dexie library without removing local-only items.
+// The local database stays authoritative for offline use; callers may upload the result.
+export async function mergeLibrarySnapshot(remote: unknown): Promise<LibrarySnapshot> {
+  const snapshot = remote && typeof remote === 'object' ? remote as Record<string, unknown> : {};
+  const remoteFavorites = z.array(trackSchema).safeParse(snapshot.favorites);
+  const remotePlaylists = z.array(playlistSchema).safeParse(snapshot.playlists);
+  const [localFavorites, localPlaylists] = await Promise.all([library.favorites.toArray(), library.playlists.toArray()]);
+  const favorites = new Map(localFavorites.map((track) => [track.id, track]));
+  for (const track of remoteFavorites.success ? remoteFavorites.data : []) if (!favorites.has(track.id)) favorites.set(track.id, track);
+  const playlists = new Map(localPlaylists.map((playlist) => [playlist.id, playlist]));
+  for (const playlist of remotePlaylists.success ? remotePlaylists.data : []) {
+    const existing = playlists.get(playlist.id);
+    if (!existing) {
+      playlists.set(playlist.id, playlist);
+      continue;
+    }
+    const tracks = new Map(existing.tracks.map((track) => [track.id, track]));
+    for (const track of playlist.tracks) if (!tracks.has(track.id)) tracks.set(track.id, track);
+    playlists.set(playlist.id, { ...existing, tracks: [...tracks.values()] });
+  }
+  const merged = { favorites: [...favorites.values()], playlists: [...playlists.values()] };
+  await library.transaction('rw', library.favorites, library.playlists, async () => {
+    await library.favorites.bulkPut(merged.favorites);
+    await library.playlists.bulkPut(merged.playlists);
+  });
+  return merged;
+}

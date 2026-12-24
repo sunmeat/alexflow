@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error Native ESM shared with serverless runtime.
-import { normalizeIncompetech, normalizeHipHop, normalizeJukebox, filterTracks, queryOpenMusic, fmaLicense } from '../server/open-music.mjs';
+import { normalizeIncompetech, normalizeHipHop, normalizeJukebox, normalizeFreepd, filterTracks, queryOpenMusic, fmaLicense } from '../server/open-music.mjs';
 describe('extended music catalogs',()=>{
   it('normalizes Incompetech recordings with attribution and filters unsafe filenames',()=>{
     const tracks=normalizeIncompetech([{uuid:'a',title:'Jazz Night',filename:'Jazz Night.mp3',length:'03:15',genre:2},{uuid:'b',title:'Bad',filename:'../private.mp3'}],{'2':'Jazz'});
@@ -23,5 +23,14 @@ describe('extended music catalogs',()=>{
   });
   it('rejects arbitrary upstream sources',async()=>{
     expect((await queryOpenMusic({source:'https://example.com',q:'music',page:1})).status).toBe(400);
+  });
+  it('normalizes public CC0 FreePD listings and rejects unsafe paths',()=>{
+    const html=`<tr><td><B>Jazz Night</B></td><td><audio><source src="/music/Jazz Night.mp3" type="audio/mpeg"></audio></td><td><strong>Time:</strong>&nbsp;3:15</td><td>Written by <A HREF="https://example.com">Test Artist</A>. This music is available for commercial and non-commercial purposes.</td></tr>`;
+    const tracks=normalizeFreepd(html);
+    expect(tracks).toHaveLength(1);
+    expect(tracks[0]).toMatchObject({id:'Jazz Night',title:'Jazz Night',artist:'Test Artist',duration:195,license:'CC0 1.0',licenseUrl:'https://creativecommons.org/publicdomain/zero/1.0/'});
+    expect(tracks[0].stream).toBe('https://freepd.com/music/Jazz%20Night.mp3');
+    expect(filterTracks(tracks,'jazz',1).total).toBe(1);
+    expect(normalizeFreepd(`<tr><td><B>Bad</B><audio><source src="/music/../private.mp3"></audio></td></tr>`)).toEqual([]);
   });
 });

@@ -12,7 +12,7 @@ const url = (value: unknown) => safeUrl.safeParse(value).data;
 const strip = (value: unknown) => str(value)?.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').trim() || undefined;
 const year = (value: unknown) => number(Number(str(value)?.slice(0, 4)));
 const segment = encodeURIComponent;
-const TRACK_LIMIT = 12;
+const TRACK_LIMIT = 24;
 const audiusBase = 'https://api.audius.co/v1/';
 const archiveBase = 'https://archive.org/';
 const funkyHosts = [...new Set(['https://open.audio', ...(import.meta.env.VITE_FUNKWHALE_ORIGINS ?? '').split(',')])]
@@ -109,7 +109,9 @@ async function searchCc({ text, page }: SearchQuery, signal?: AbortSignal) {
   return { tracks, more: items.length === TRACK_LIMIT && page < 20 };
 }
 
-export async function archiveAlbum(id: string, signal?: AbortSignal, provider: 'archive' | 'fma' | 'musopen' | 'livemusic' | 'communitymusic' = 'archive'): Promise<Album> {
+type ArchiveProvider = 'archive' | 'fma' | 'musopen' | 'livemusic' | 'communitymusic' | 'ia_classical' | 'great78';
+
+export async function archiveAlbum(id: string, signal?: AbortSignal, provider: ArchiveProvider = 'archive'): Promise<Album> {
   const info = row(await json(archiveBase + 'metadata/' + segment(id), signal));
   const meta = row(info.metadata);
   const page = archiveBase + 'details/' + segment(id);
@@ -141,22 +143,35 @@ export async function archiveAlbum(id: string, signal?: AbortSignal, provider: '
   return { id, title, artist, artwork, page, tracks, description: strip(meta.description) };
 }
 
-async function searchArchive({ text, page }: SearchQuery, signal?: AbortSignal, provider: 'archive' | 'fma' | 'musopen' | 'livemusic' | 'communitymusic' = 'archive') {
+async function searchArchive({ text, page }: SearchQuery, signal?: AbortSignal, provider: ArchiveProvider = 'archive') {
   const safe = text.replace(/[^\p{L}\p{N}\p{M}\s]/gu, ' ').trim().replace(/\s+/g, ' ');
   if (!safe) return { tracks: [], more: false };
-  const scope = provider === 'fma' ? 'collection:freemusicarchive' : provider === 'musopen' ? '(collection:musopen OR creator:musopen OR identifier:Musopen*)' : provider === 'livemusic' ? 'collection:etree' : provider === 'communitymusic' ? 'collection:opensource_audio AND (subject:music OR subject:jazz OR subject:rock OR subject:electronic OR subject:classical OR subject:folk)' : '(collection:netlabels OR collection:78rpm)';
-  const browse = (provider === 'fma' && normal(safe) === 'free music archive') || (provider === 'musopen' && normal(safe) === 'musopen') || (provider === 'livemusic' && normal(safe) === 'live music archive') || (provider === 'communitymusic' && normal(safe) === 'community music');
+  const scopes: Record<ArchiveProvider, string> = {
+    archive: '(collection:netlabels OR collection:78rpm OR collection:audio_music)',
+    fma: 'collection:freemusicarchive',
+    musopen: '(collection:musopen OR creator:musopen OR identifier:Musopen*)',
+    livemusic: 'collection:etree',
+    communitymusic: 'collection:opensource_audio AND (subject:music OR subject:jazz OR subject:rock OR subject:electronic OR subject:classical OR subject:folk)',
+    ia_classical: '(collection:classical_music OR (collection:audio_music AND subject:classical))',
+    great78: '(collection:georgeblood OR collection:78rpm)',
+  };
+  const scope = scopes[provider];
+  const browseQueries: Partial<Record<ArchiveProvider, string>> = {
+    fma: 'free music archive', musopen: 'musopen', livemusic: 'live music archive',
+    communitymusic: 'community music', ia_classical: 'internet archive classical', great78: 'great 78 project',
+  };
+  const browse = browseQueries[provider] === normal(safe);
   const data = row(row(await json(endpoint(archiveBase + 'advancedsearch.php', {
     q: 'mediatype:audio AND ' + scope + ' AND licenseurl:*' + (browse ? '' : ' AND "' + safe + '"'),
-    'fl[]': 'identifier', rows: 6, page, output: 'json',
+    'fl[]': 'identifier', rows: 10, page, output: 'json',
   }), signal)).response);
   const docs = list(data.docs);
   const results = await Promise.allSettled(docs.flatMap((item) => {
     const id = str(item.identifier);
     return id ? [archiveAlbum(id, signal, provider)] : [];
   }));
-  const tracks = results.flatMap((item) => item.status === 'fulfilled' ? (item.value.tracks ?? []).slice(0, 18) : []);
-  return { tracks, more: docs.length === 6 && (number(data.numFound) ?? 0) > page * 6 };
+  const tracks = results.flatMap((item) => item.status === 'fulfilled' ? (item.value.tracks ?? []).slice(0, TRACK_LIMIT) : []);
+  return { tracks, more: docs.length === 10 && (number(data.numFound) ?? 0) > page * 10 };
 }
 
 async function searchOpenverse({ text, page }: SearchQuery, signal?: AbortSignal) {
@@ -191,7 +206,7 @@ async function searchCommons({ text, page }: SearchQuery, signal?: AbortSignal) 
     const artist = strip(value('Artist'));
     const license = ccLicense(value('LicenseUrl'), strip(value('LicenseShortName')), artist);
     if (!id || !page || !stream || !license || !/^(audio\/|application\/ogg$)/.test(str(image.mime) ?? '') ||
-        !/\b(music|song|jazz|orchestr|piano|sonata|symphon|concerto|violin|guitar|band|opera)/i.test(evidence) ||
+        !/\b(music|song|jazz|orchestr|piano|sonata|symphon|concerto|violin|guitar|band|opera|nocturne|prelude|etude|waltz|quartet|suite|fugue|overture|aria|cello|flute|organ|harp|acoustic|folk|blues|ambient|electronic|synth|baroque|classical)/i.test(evidence) ||
         /speech|interview|pronunciation|sound effects|podcast/i.test(evidence)) return [];
     return track(strip(value('ObjectName')) ?? str(item.title)?.replace(/^File:/, '').replace(/\.[^.]+$/, ''), {
       provider: 'commons', id, page, stream, license, webAudio: true, mime: str(image.mime),
@@ -270,6 +285,13 @@ const classicAliases: Record<string, string> = {
   'бах':'bach','бетховен':'beethoven','моцарт':'mozart','шопен':'chopin','чайковский':'tchaikovsky',
   'вивальди':'vivaldi','шуберт':'schubert','дебюсси':'debussy','лист':'liszt','рахманинов':'rachmaninoff',
   'гендель':'handel','брамс':'brahms','шуман':'schumann','мендельсон':'mendelssohn','григ':'grieg',
+  'дворжак':'dvorak','сати':'satie','grieg':'grieg','гріг':'grieg',
+  'bach':'bach','beethoven':'beethoven','mozart':'mozart','chopin':'chopin','tchaikovsky':'tchaikovsky',
+  'vivaldi':'vivaldi','schubert':'schubert','debussy':'debussy','liszt':'liszt','rachmaninoff':'rachmaninoff',
+  'handel':'handel','brahms':'brahms','schumann':'schumann','mendelssohn':'mendelssohn',
+  'баха':'bach','бахом':'bach','чайковський':'tchaikovsky','вівальді':'vivaldi',
+  'рахманінов':'rachmaninoff','генделя':'handel','дебюссі':'debussy',
+  'ліст':'liszt','шопена':'chopin','моцарта':'mozart','бетховена':'beethoven',
 };
 async function searchClassical({ text, page }: SearchQuery, signal?: AbortSignal) {
   const data = list(await json(import.meta.env.BASE_URL + 'quiz-game/classical.json', signal));
@@ -289,7 +311,7 @@ async function searchClassical({ text, page }: SearchQuery, signal?: AbortSignal
   return { tracks: found.slice((page - 1) * TRACK_LIMIT, page * TRACK_LIMIT), more: found.length > page * TRACK_LIMIT };
 }
 
-async function searchExtra(provider: 'incompetech' | 'jukebox' | 'hiphoparchive', { text, page }: SearchQuery, signal?: AbortSignal) {
+async function searchExtra(provider: 'incompetech' | 'jukebox' | 'hiphoparchive' | 'freepd', { text, page }: SearchQuery, signal?: AbortSignal) {
   const data = row(await json(endpoint(gateway + '/api/open-music', { source: provider, q: text, page }), signal));
   const tracks = list(data.tracks).flatMap((item) => {
     const id = str(item.id), title = str(item.title), page = url(item.page), stream = url(item.stream);
@@ -323,6 +345,9 @@ export const providers: MusicProvider[] = [
   { id: 'hiphoparchive', name: 'FMA Hip-Hop Archive', capabilities: { audio: 'full', search: true }, search: (q, signal) => searchExtra('hiphoparchive', q, signal), note: 'hiphoparchiveNote' },
   { id: 'livemusic', name: 'Live Music Archive', capabilities: { audio: 'full', search: true }, search: (q, signal) => searchArchive(q, signal, 'livemusic'), note: 'livemusicNote' },
   { id: 'communitymusic', name: 'Community Music', capabilities: { audio: 'full', search: true }, search: (q, signal) => searchArchive(q, signal, 'communitymusic'), note: 'communitymusicNote' },
+  { id: 'freepd', name: 'FreePD', capabilities: { audio: 'full', search: true }, search: (q, signal) => searchExtra('freepd', q, signal), note: 'freepdNote' },
+  { id: 'ia_classical', name: 'Internet Archive Classical', capabilities: { audio: 'full', search: true }, search: (q, signal) => searchArchive(q, signal, 'ia_classical'), note: 'iaClassicalNote' },
+  { id: 'great78', name: 'Great 78 Project', capabilities: { audio: 'full', search: true }, search: (q, signal) => searchArchive(q, signal, 'great78'), note: 'great78Note' },
   { id: 'youtube', name: 'YouTube Music', capabilities: { audio: 'none', search: false, external: true }, externalUrl: (query) => endpoint('https://music.youtube.com/search', { q: query }), note: 'youtubeNote' },
 ];
 

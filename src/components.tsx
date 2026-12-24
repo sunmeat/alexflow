@@ -14,8 +14,11 @@ export function IconButton({ label, children, className = '', ...props }: Button
   return <button type="button" title={label} aria-label={label} className={'icon-button ' + className} {...props}>{children}</button>;
 }
 
-export function Brand() {
-  return <Link to="/" className="brand" aria-label="AlexFlow"><AudioLines aria-hidden="true" /><span>Alex<span>Flow</span></span></Link>;
+export function Brand({ subtitle = false, className = '' }: { subtitle?: boolean; className?: string }) {
+  return <Link to="/" className={'brand ' + className} aria-label="AlexFlow — All music. One flow.">
+    <AudioLines aria-hidden="true" />
+    <span className="brand-copy"><span className="brand-word">AlexFlow</span>{subtitle && <small>All music. One flow.</small>}</span>
+  </Link>;
 }
 
 export function Cover({ src, className = '', eager = false }: { src?: string; className?: string; eager?: boolean }) {
@@ -54,11 +57,31 @@ export function playFrom(tracks: Track[], selected = 0, mix = false) {
   player.play(first, { queue: tracks.slice(selected + 1).filter(playable), mix });
 }
 
+function useWarm() {
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancel = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = undefined;
+  };
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  return {
+    cancel,
+    schedule(track: Track) {
+      cancel();
+      if (!playable(track)) return;
+      timer.current = setTimeout(() => { timer.current = undefined; player.warm(track); }, 150);
+    },
+  };
+}
+
 export function TrackCards({ tracks, onDetails, eager = false }: { tracks: Track[]; onDetails: (track: Track) => void; eager?: boolean }) {
   const { t } = useTranslation();
   const playing = usePlayer((state) => state.track?.id);
+  const warm = useWarm();
   return <div className="track-cards">{tracks.map((track, index) => (
-    <article className="track-card" key={track.id}>
+    <article className="track-card" key={track.id}
+      onPointerEnter={() => warm.schedule(track)} onPointerLeave={warm.cancel}
+      onFocusCapture={() => warm.schedule(track)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) warm.cancel(); }}>
       <button className="cover-button" aria-label={t(playable(track) ? 'play' : 'details') + ' · ' + track.title}
         onClick={() => playable(track) ? playFrom(tracks, index) : onDetails(track)}>
         <Cover src={track.artwork} eager={eager && index < 5} />
@@ -73,8 +96,11 @@ export function TrackCards({ tracks, onDetails, eager = false }: { tracks: Track
 export function TrackRows({ tracks, onDetails, onRemove, onMove }: { tracks: Track[]; onDetails: (track: Track) => void; onRemove?: (track: Track) => void; onMove?: (index: number, offset: number) => void }) {
   const { t } = useTranslation();
   const playing = usePlayer((state) => state.track?.id);
+  const warm = useWarm();
   return <ul className="track-rows">{tracks.map((track, index) => (
-    <li key={track.id} className="track-row">
+    <li key={track.id} className="track-row"
+      onPointerEnter={() => warm.schedule(track)} onPointerLeave={warm.cancel}
+      onFocusCapture={() => warm.schedule(track)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) warm.cancel(); }}>
       <IconButton className={playing === track.id ? 'highlight' : ''} label={t(playable(track) ? 'play' : 'details') + ' · ' + track.title}
         onClick={() => playable(track) ? playFrom(tracks, index) : onDetails(track)}>{playing === track.id ? <AudioLines /> : <Play />}</IconButton>
       <Cover src={track.artwork} />

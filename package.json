@@ -11,7 +11,7 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run tests/*.test.ts",
+    "test": "vitest run tests/core.test.ts tests/gateway.test.ts tests/open-music.test.ts tests/suno-catalog.test.ts",
     "e2e": "playwright test",
     "start": "node server/start.mjs",
     "smoke:live": "node tests/live.mjs"
@@ -24,6 +24,7 @@
     "@vercel/analytics": "2.0.1",
     "dexie": "^4",
     "fastify": "^5",
+    "firebase": "^13.5.1",
     "hls.js": "^1",
     "i18next": "^26.7.2",
     "lucide-react": "^0.511",

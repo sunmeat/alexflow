@@ -68,6 +68,9 @@ const openCatalogs = [
   { id: 'hiphoparchive', query: 'hip hop', icon: AudioLines },
   { id: 'livemusic', query: 'live music archive', icon: Radio },
   { id: 'communitymusic', query: 'community music', icon: Sparkles },
+  { id: 'freepd', query: 'freepd', icon: Music2 },
+  { id: 'ia_classical', query: 'internet archive classical', icon: AudioLines },
+  { id: 'great78', query: 'great 78 project', icon: Disc3 },
 ] as const;
 
 function OpenCatalogShelf({ details, compact = false }: { details: Details; compact?: boolean }) {

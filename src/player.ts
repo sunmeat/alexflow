@@ -20,6 +20,7 @@ interface PlayerState {
   previous: Track[];
   repeat: 'off' | 'all' | 'one';
   shuffle: boolean;
+  nextShuffleKey?: string;
   mix: boolean;
   analyser?: AnalyserNode;
 }
@@ -53,6 +54,9 @@ let savePositionAt = 0;
 let startupTimer: ReturnType<typeof setTimeout> | undefined;
 let removeListeners: (() => void) | undefined;
 let destroyHls: (() => void) | undefined;
+const PRELOAD_LIMIT = 2;
+const preloadPool = new Map<string, HTMLAudioElement>();
+let predictedPreloadKey: string | undefined;
 
 function applyPreferences() {
   const { volume, muted, equalizer, preamp } = usePreferences.getState();
@@ -89,13 +93,140 @@ function finishHistory(complete = false) {
   }
 }
 
-function teardown() {
+function releasePreloaded(element: HTMLAudioElement) {
+  element.pause();
+  element.removeAttribute('src');
+  element.load();
+}
+
+function clearPreloadPool() {
+  for (const element of preloadPool.values()) releasePreloaded(element);
+  preloadPool.clear();
+  predictedPreloadKey = undefined;
+}
+
+function preloadKey(track: Track, stream: string) {
+  return track.id + ':' + stream;
+}
+
+function preloadBlocked() {
+  if (typeof navigator === 'undefined') return true;
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  return connection?.saveData === true;
+}
+
+function isHls(stream: string) {
+  return /\.m3u8(?:[?#]|$)/i.test(stream);
+}
+
+function warmSource(track: Track, source: TrackSource) {
+  if (preloadBlocked() || !source.stream || isHls(source.stream)) return;
+  const key = preloadKey(track, source.stream);
+  if (preloadPool.has(key)) return;
+  while (preloadPool.size >= PRELOAD_LIMIT) {
+    const victim = [...preloadPool.keys()].find((entry) => entry !== predictedPreloadKey && entry !== key) ?? preloadPool.keys().next().value;
+    if (!victim) break;
+    const element = preloadPool.get(victim);
+    preloadPool.delete(victim);
+    if (element) releasePreloaded(element);
+  }
+  const element = new Audio();
+  element.preload = 'auto';
+  element.muted = true;
+  if (source.webAudio && usePreferences.getState().analysis) element.crossOrigin = 'anonymous';
+  else element.removeAttribute('crossOrigin');
+  element.addEventListener('error', () => {
+    if (preloadPool.get(key) !== element) return;
+    preloadPool.delete(key);
+    releasePreloaded(element);
+  }, { once: true });
+  element.src = source.stream;
+  preloadPool.set(key, element);
+  element.load();
+}
+
+function takePreloaded(key: string) {
+  const element = preloadPool.get(key);
+  if (!element) return undefined;
+  preloadPool.delete(key);
+  if (predictedPreloadKey === key) predictedPreloadKey = undefined;
+  return element;
+}
+
+function cycleTracks(state: PlayerState) {
+  return [...state.previous, ...(state.track ? [state.track] : [])];
+}
+
+function nextChoice(state: PlayerState, fixShuffle = false): { item?: QueueItem; track?: Track; cycle?: boolean } {
+  if (state.repeat === 'one' && state.track) return { track: state.track };
+  if (state.shuffle) {
+    let item = state.queue.find((entry) => entry.key === state.nextShuffleKey);
+    if (!item && state.queue.length > 0) item = state.queue[Math.floor(Math.random() * state.queue.length)];
+    if (item) {
+      if (fixShuffle && state.nextShuffleKey !== item.key) usePlayer.setState({ nextShuffleKey: item.key });
+      return { item };
+    }
+    if (state.repeat === 'all') {
+      const cycle = cycleTracks(state);
+      const candidates = cycle.filter((track) => track.id !== state.track?.id);
+      const pool = candidates.length > 0 ? candidates : cycle;
+      const remembered = state.nextShuffleKey?.startsWith('cycle:')
+        ? cycle.find((track) => 'cycle:' + track.id === state.nextShuffleKey) : undefined;
+      const track = remembered ?? pool[Math.floor(Math.random() * pool.length)];
+      if (track) {
+        const key = 'cycle:' + track.id;
+        if (fixShuffle && state.nextShuffleKey !== key) usePlayer.setState({ nextShuffleKey: key });
+        return { track, cycle: true };
+      }
+    }
+    return {};
+  }
+  const item = state.queue[0];
+  if (item) return { item };
+  if (state.repeat === 'all') {
+    const track = cycleTracks(state)[0];
+    if (track) return { track, cycle: true };
+  }
+  return {};
+}
+
+function ensureNextPreload() {
+  const state = usePlayer.getState();
+  if (preloadBlocked()) {
+    clearPreloadPool();
+    return;
+  }
+  const choice = nextChoice(state, true);
+  const nextTrack = choice.item?.track ?? choice.track;
+  if (!nextTrack || state.repeat === 'one') {
+    clearPreloadPool();
+    return;
+  }
+  const source = orderedSources(nextTrack)[0];
+  if (!source?.stream || isHls(source.stream)) {
+    clearPreloadPool();
+    return;
+  }
+  const key = preloadKey(nextTrack, source.stream);
+  if (state.track?.id === nextTrack.id && state.source?.stream === source.stream) return;
+  if (key !== predictedPreloadKey) {
+    predictedPreloadKey = key;
+    for (const [entry, element] of preloadPool) {
+      if (entry === key) continue;
+      preloadPool.delete(entry);
+      releasePreloaded(element);
+    }
+  }
+  warmSource(nextTrack, source);
+}
+
+function teardown(keep?: HTMLAudioElement) {
   clearTimeout(startupTimer);
   removeListeners?.();
   destroyHls?.();
   removeListeners = undefined;
   destroyHls = undefined;
-  if (audio) {
+  if (audio && audio !== keep) {
     audio.pause();
     audio.removeAttribute('src');
     audio.load();
@@ -154,7 +285,6 @@ function load(track: Track, position: number, selected?: TrackSource) {
   const attempt = (index: number, offset: number, forceNative = false) => {
     if (generation !== version) return;
     accumulate();
-    teardown();
     const attemptId = ++activeAttempt;
     const source = sources[index];
     if (!source?.stream) {
@@ -170,8 +300,12 @@ function load(track: Track, position: number, selected?: TrackSource) {
       try { makeGraph(candidate); effectsAudio = candidate; }
       catch { processed = false; }
     }
-    const element = processed && effectsAudio ? effectsAudio : (nativeAudio ??= new Audio());
-    element.preload = 'metadata';
+    const key = !processed ? preloadKey(track, source.stream) : undefined;
+    const warmed = key ? takePreloaded(key) : undefined;
+    teardown(warmed);
+    const element = processed && effectsAudio ? effectsAudio : (warmed ?? (nativeAudio ??= new Audio()));
+    if (warmed) nativeAudio = warmed;
+    element.preload = 'auto';
     element.playbackRate = usePlayer.getState().rate;
     audio = element;
     if (processed) void context?.resume().catch(() => {});
@@ -195,11 +329,13 @@ function load(track: Track, position: number, selected?: TrackSource) {
       startupTimer = setTimeout(fail, 14_000);
     };
     on('error', fail);
-    on('loadedmetadata', () => {
+    const restoreOffset = () => {
       const duration = Number.isFinite(element.duration) ? element.duration : 0;
       if (offset && duration) element.currentTime = Math.min(offset, Math.max(0, duration - 0.1));
       usePlayer.setState({ duration, seekable: element.seekable.length > 0 && duration > 0 });
-    });
+    };
+    on('loadedmetadata', restoreOffset);
+    if (element.readyState >= 1) restoreOffset();
     on('progress', () => {
       const { buffered, seekable, duration, currentTime } = element;
       let end = 0;
@@ -241,7 +377,7 @@ function load(track: Track, position: number, selected?: TrackSource) {
         } else if (error.name !== 'AbortError') fail();
       });
     };
-    if (/\.m3u8(?:[?#]|$)/i.test(source.stream) && !element.canPlayType('application/vnd.apple.mpegurl')) {
+    if (isHls(source.stream) && !element.canPlayType('application/vnd.apple.mpegurl')) {
       const stream = source.stream;
       armTimeout();
       void import('hls.js/light').then(({ default: Hls }) => {
@@ -255,7 +391,7 @@ function load(track: Track, position: number, selected?: TrackSource) {
         hls.attachMedia(element);
       }).catch(fail);
     } else {
-      element.src = source.stream;
+      if (!warmed || element.src !== source.stream) element.src = source.stream;
       start();
     }
   };
@@ -263,6 +399,11 @@ function load(track: Track, position: number, selected?: TrackSource) {
 }
 
 const wrap = (track: Track): QueueItem => ({ key: crypto.randomUUID(), track });
+usePlayer.subscribe((state, previous) => {
+  if (state.status === 'playing' && previous.status !== 'playing') ensureNextPreload();
+  else if (state.queue !== previous.queue || state.shuffle !== previous.shuffle || state.repeat !== previous.repeat) ensureNextPreload();
+});
+
 export const player = {
   play(track: Track, options: { queue?: Track[]; position?: number; source?: TrackSource; mix?: boolean } = {}) {
     const state = usePlayer.getState();
@@ -276,6 +417,7 @@ export const player = {
       queue: options.queue ? options.queue.filter(playable).map(wrap) : state.queue,
       previous: state.track && state.track.id !== track.id ? [...state.previous, state.track].slice(-100) : state.previous,
       mix: options.mix ?? (options.queue ? false : state.mix),
+      nextShuffleKey: undefined,
     });
     attachMetadata(track);
     load(track, position, options.source);
@@ -330,18 +472,18 @@ export const player = {
     const state = usePlayer.getState();
     if (ended && !usePreferences.getState().autoplay && state.repeat === 'off') { usePlayer.setState({ status: 'paused' }); return; }
     if (ended && state.repeat === 'one' && state.track) { player.play(state.track); return; }
-    const index = state.shuffle ? Math.floor(Math.random() * state.queue.length) : 0;
-    const item = state.queue[index];
-    if (!item) {
-      if (state.repeat === 'all' && state.track) {
-        const [first, ...queue] = [...state.previous, state.track];
-        usePlayer.setState({ previous: [] });
-        player.play(first, { queue });
-        usePlayer.setState({ previous: [] });
-      } else if (ended) usePlayer.setState({ status: 'paused' });
+    const choice = nextChoice(state, true);
+    if (choice.item) {
+      player.jump(choice.item.key);
       return;
     }
-    player.jump(item.key);
+    if (choice.track) {
+      if (choice.cycle) usePlayer.setState({ previous: [] });
+      player.play(choice.track);
+      if (choice.cycle) usePlayer.setState({ previous: [] });
+      return;
+    }
+    if (ended) usePlayer.setState({ status: 'paused' });
   },
   back() {
     const { previous, track, position } = usePlayer.getState();
@@ -354,13 +496,24 @@ export const player = {
   reset() {
     version += 1;
     teardown();
+    clearPreloadPool();
     segmentStarted = 0;
     heard = 0;
     completed = false;
     if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
-    usePlayer.setState({ track: undefined, source: undefined, error: undefined, status: 'idle', position: 0, duration: 0, buffered: 0, rate: 1, seekable: false, queue: [], previous: [], mix: false });
+    usePlayer.setState({ track: undefined, source: undefined, error: undefined, status: 'idle', position: 0, duration: 0, buffered: 0, rate: 1, seekable: false, queue: [], previous: [], mix: false, nextShuffleKey: undefined });
   },
-  clear() { usePlayer.setState({ queue: [], mix: false }); },
+  clear() {
+    clearPreloadPool();
+    usePlayer.setState({ queue: [], mix: false, nextShuffleKey: undefined });
+  },
+  warm(track: Track) {
+    if (!playable(track) || preloadBlocked()) return;
+    const state = usePlayer.getState();
+    if (state.track?.id === track.id) return;
+    const source = orderedSources(track)[0];
+    if (source) warmSource(track, source);
+  },
 };
 
 window.addEventListener('pagehide', () => { finishHistory(); saveResume(); });
