@@ -227,7 +227,9 @@ test('login route shows Google sign-in without errors or horizontal overflow at 
   page.on('pageerror', (error) => issues.push(error));
   await page.goto('/login');
   await expect(page.getByRole('heading', { name: 'Вход в AlexFlow' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Войти через Google/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Войти через Google', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Войти через Google в новом окне', exact: true })).toBeVisible();
+  await expect(page.locator('.login-diagnostics')).toContainText('Диагностика входа');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(axe.violations.map((failure) => ({ id: failure.id, affected: failure.nodes.map((node) => node.target) }))).toEqual([]);

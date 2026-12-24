@@ -3,7 +3,23 @@ import { LogIn, LogOut, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { safeUrl } from './domain';
 import { useAuth } from './auth';
+import type { AuthStage } from './auth';
 import { Brand } from './components';
+
+const stageKeys: Record<AuthStage, string> = {
+  checking: 'authStageChecking',
+  signedIn: 'authStageSignedIn',
+  signedOut: 'authStageSignedOut',
+  startingRedirect: 'authStageStartingRedirect',
+  startingPopup: 'authStageStartingPopup',
+  waitingPopup: 'authStageWaitingPopup',
+  popupClosed: 'authStagePopupClosed',
+  popupTimeout: 'authStagePopupTimeout',
+  redirectTimeout: 'authStageRedirectTimeout',
+  error: 'authStageError',
+  offline: 'authStageOffline',
+  unavailable: 'authStageUnavailable',
+};
 
 function GoogleMark() {
   return <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
@@ -16,7 +32,7 @@ function GoogleMark() {
 
 export function Login() {
   const { t } = useTranslation();
-  const { user, status, syncStatus, error, errorCode, busy, signInWithGoogle, signOutUser } = useAuth();
+  const { user, status, syncStatus, error, errorCode, errorMessage, diagnostic, busy, signInWithGoogle, signOutUser } = useAuth();
   useEffect(() => {
     if (status === 'unavailable') useAuth.setState({ error: 'authUnavailable' });
   }, [status]);
@@ -38,13 +54,25 @@ export function Login() {
         <div className="login-identity"><strong>{name}</strong>{user.email && user.email !== name && <span>{user.email}</span>}<small role="status">{t(syncKey)}</small></div>
         <button type="button" className="pill" onClick={() => void signOutUser()} disabled={busy}><LogOut size={17} />{t('logout')}</button>
       </div> : <div className="login-actions">
-        <button type="button" className="pill primary google-button" onClick={() => void signInWithGoogle()} disabled={busy || status === 'unavailable'}>
+        <button type="button" className="pill primary google-button" onClick={() => void signInWithGoogle('redirect')} disabled={busy || status === 'unavailable'}>
           <GoogleMark />{t(busy ? 'signingIn' : 'signInGoogle')}
+        </button>
+        <button type="button" className="text-button google-popup-button" onClick={() => void signInWithGoogle('popup')} disabled={busy || status === 'unavailable'}>
+          <GoogleMark />{t('signInGooglePopup')}
         </button>
         <p className="login-local-note"><ShieldCheck size={16} />{t('authLocalNote')}</p>
       </div>}
       {user && error && <p className="login-message" role="status">{t(syncKey)}{errorCode && <code className="login-error-code">{errorCode}</code>}</p>}
       {!user && error && <p className="login-message" role="status">{t(error === 'offline' ? 'authOffline' : error === 'authUnavailable' ? 'authUnavailable' : 'authFailed')}{errorCode && <code className="login-error-code">{errorCode}</code>}</p>}
+      <div className="login-diagnostics" role="status" aria-live="polite">
+        <strong>{t('authDiagnostics')}</strong>
+        <dl>
+          <div><dt>{t('authDiagStage')}</dt><dd>{t(stageKeys[diagnostic])}</dd></div>
+          {errorCode && <div><dt>{t('authDiagCode')}</dt><dd><code className="login-error-code">{errorCode}</code></dd></div>}
+          {errorMessage && <div><dt>{t('authDiagMessage')}</dt><dd className="login-diag-message">{errorMessage}</dd></div>}
+        </dl>
+        <p>{t('authDiagHelp')}</p>
+      </div>
       <p className="login-hint"><LogIn size={15} />{t('authSyncHint')}</p>
     </div>
   </section>;
